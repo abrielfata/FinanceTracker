@@ -2,19 +2,35 @@ import { Router, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { SavingGoalService } from '../services/savingGoal.service';
+import { nonNegativeNominalSchema, positiveNominalSchema, uuidSchema } from '../utils/validation';
 
 const router = Router();
 router.use(authMiddleware);
 
+const targetBulanSchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Format target bulan harus YYYY-MM')
+  .optional()
+  .or(z.literal(''));
+
 const goalSchema = z.object({
-  nama: z.string().min(1, 'Nama target tabungan wajib diisi'),
-  targetNominal: z.number().positive('Target nominal harus lebih dari 0'),
-  terkumpulNominal: z.number().nonnegative().optional().default(0),
-  targetBulan: z.string().optional(),
-  kategori: z.string().optional().default('Tabungan'),
-  warna: z.string().optional().default('#2B6CB0'),
-  ikon: z.string().optional().default('savings'),
-  catatan: z.string().optional(),
+  nama: z.string().trim().min(1, 'Nama target tabungan wajib diisi').max(120, 'Nama maksimal 120 karakter'),
+  targetNominal: positiveNominalSchema,
+  terkumpulNominal: nonNegativeNominalSchema.optional().default(0),
+  targetBulan: targetBulanSchema,
+  kategori: z.string().trim().min(1).optional().default('Tabungan'),
+  warna: z.string().trim().optional().default('#2B6CB0'),
+  ikon: z.string().trim().optional().default('savings'),
+  catatan: z.string().max(500).optional(),
+});
+
+const updateGoalSchema = goalSchema.partial();
+
+const depositSchema = z.object({
+  nominal: z.coerce
+    .number({ message: 'Nominal setoran harus berupa angka' })
+    .positive('Nominal setoran harus lebih besar dari 0')
+    .max(9_000_000_000_000_000, 'Nominal melebihi batas maksimum'),
 });
 
 // GET /api/saving-goals
@@ -29,9 +45,14 @@ router.get('/', async (req: AuthRequest, res: Response, next: NextFunction): Pro
 
 // GET /api/saving-goals/:id
 router.get('/:id', async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  const idParsed = uuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) {
+    res.status(400).json({ message: idParsed.error.errors[0].message });
+    return;
+  }
+
   try {
-    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const goal = await SavingGoalService.getById(req.user!.id, id);
+    const goal = await SavingGoalService.getById(req.user!.id, idParsed.data);
     res.json({ data: goal });
   } catch (err) {
     next(err);
@@ -47,7 +68,11 @@ router.post('/', async (req: AuthRequest, res: Response, next: NextFunction): Pr
   }
 
   try {
-    const goal = await SavingGoalService.create(req.user!.id, parsed.data);
+    const cleanData = {
+      ...parsed.data,
+      targetBulan: parsed.data.targetBulan || undefined,
+    };
+    const goal = await SavingGoalService.create(req.user!.id, cleanData);
     res.status(201).json({ message: 'Target tabungan berhasil dibuat', data: goal });
   } catch (err) {
     next(err);
@@ -56,9 +81,24 @@ router.post('/', async (req: AuthRequest, res: Response, next: NextFunction): Pr
 
 // PUT /api/saving-goals/:id
 router.put('/:id', async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  const idParsed = uuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) {
+    res.status(400).json({ message: idParsed.error.errors[0].message });
+    return;
+  }
+
+  const parsed = updateGoalSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ message: parsed.error.errors[0].message });
+    return;
+  }
+
   try {
-    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const goal = await SavingGoalService.update(req.user!.id, id, req.body);
+    const cleanData = {
+      ...parsed.data,
+      ...(parsed.data.targetBulan !== undefined && { targetBulan: parsed.data.targetBulan || null }),
+    };
+    const goal = await SavingGoalService.update(req.user!.id, idParsed.data, cleanData);
     res.json({ message: 'Target tabungan berhasil diperbarui', data: goal });
   } catch (err) {
     next(err);
@@ -67,15 +107,20 @@ router.put('/:id', async (req: AuthRequest, res: Response, next: NextFunction): 
 
 // POST /api/saving-goals/:id/deposit
 router.post('/:id/deposit', async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  const { nominal } = req.body;
-  if (!nominal || Number(nominal) <= 0) {
-    res.status(400).json({ message: 'Nominal setoran harus lebih besar dari 0' });
+  const idParsed = uuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) {
+    res.status(400).json({ message: idParsed.error.errors[0].message });
+    return;
+  }
+
+  const parsed = depositSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ message: parsed.error.errors[0].message });
     return;
   }
 
   try {
-    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const goal = await SavingGoalService.addDeposit(req.user!.id, id, Number(nominal));
+    const goal = await SavingGoalService.addDeposit(req.user!.id, idParsed.data, parsed.data.nominal);
     res.json({ message: 'Setoran tabungan berhasil dicatat', data: goal });
   } catch (err) {
     next(err);
@@ -84,9 +129,14 @@ router.post('/:id/deposit', async (req: AuthRequest, res: Response, next: NextFu
 
 // DELETE /api/saving-goals/:id
 router.delete('/:id', async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  const idParsed = uuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) {
+    res.status(400).json({ message: idParsed.error.errors[0].message });
+    return;
+  }
+
   try {
-    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    await SavingGoalService.delete(req.user!.id, id);
+    await SavingGoalService.delete(req.user!.id, idParsed.data);
     res.json({ message: 'Target tabungan berhasil dihapus' });
   } catch (err) {
     next(err);

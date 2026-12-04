@@ -1,14 +1,15 @@
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { KATEGORI_PENGELUARAN, KATEGORI_PEMASUKAN } from '../../utils/helpers';
+import { KATEGORI_PENGELUARAN, KATEGORI_PEMASUKAN, MAX_NOMINAL, getTodayLocalString } from '../../utils/helpers';
 import CurrencyInput from '../ui/CurrencyInput';
 
 const transaksiSchema = z.object({
   jenis: z.enum(['pemasukan', 'pengeluaran']),
   nominal: z
     .number({ message: 'Nominal wajib diisi' })
-    .positive('Nominal harus lebih dari 0'),
+    .positive('Nominal harus lebih dari 0')
+    .max(MAX_NOMINAL, 'Nominal melebihi batas maksimum'),
   kategori: z.string().min(1, 'Kategori wajib diisi'),
   tanggal: z.string().min(1, 'Tanggal wajib diisi'),
   deskripsi: z.string().optional(),
@@ -38,7 +39,7 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
       jenis: initialData?.jenis || 'pengeluaran',
       nominal: initialData?.nominal || undefined,
       kategori: initialData?.kategori || '',
-      tanggal: initialData?.tanggal || new Date().toISOString().split('T')[0],
+      tanggal: initialData?.tanggal || getTodayLocalString(),
       deskripsi: initialData?.deskripsi || '',
       isBudgeted: initialData?.isBudgeted !== undefined ? initialData.isBudgeted : true,
     },

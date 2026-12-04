@@ -1,7 +1,8 @@
 import { db } from '../db';
-import { budget, NewBudget } from '../db/schema';
+import { budget, NewBudget, users } from '../db/schema';
 import { eq, and, sql } from 'drizzle-orm';
 import { NotFoundError } from '../utils/errors';
+import { getSiklusRange, getWIBParts } from '../utils/date';
 
 export const getSpendingSubquery = (userId: string, startDate: string, endDate: string) => {
   return sql<number>`CAST(COALESCE((
@@ -17,6 +18,17 @@ export const getSpendingSubquery = (userId: string, startDate: string, endDate: 
 };
 
 export const autoCopyPreviousBudget = async (userId: string, targetBulan: number, targetTahun: number) => {
+  // Only carry forward for the current active cycle or future cycles (never mutate historical months)
+  const [u] = await db.select({ siklusTgl: users.siklusTgl }).from(users).where(eq(users.id, userId)).limit(1);
+  const currentCycle = getSiklusRange(u?.siklusTgl || 26, getWIBParts());
+  const isPastMonth =
+    targetTahun < currentCycle.tahun ||
+    (targetTahun === currentCycle.tahun && targetBulan < currentCycle.bulan);
+
+  if (isPastMonth) {
+    return;
+  }
+
   // Check if target month already has budgets
   const existingTargetBudgets = await db
     .select({ id: budget.id })
@@ -68,9 +80,17 @@ export const autoCopyPreviousBudget = async (userId: string, targetBulan: number
   await db.insert(budget).values(newBudgetValues).onConflictDoNothing();
 };
 
-export const getBudgetList = async (userId: string, bulanNum: number, tahunNum: number, startDate: string, endDate: string) => {
-  // Auto carry forward budget from previous month if not yet set for target month
-  await autoCopyPreviousBudget(userId, bulanNum, tahunNum);
+export const getBudgetList = async (
+  userId: string,
+  bulanNum: number,
+  tahunNum: number,
+  startDate: string,
+  endDate: string,
+  options?: { skipAutoCopy?: boolean }
+) => {
+  if (!options?.skipAutoCopy) {
+    await autoCopyPreviousBudget(userId, bulanNum, tahunNum);
+  }
 
   const result = await db
     .select({

@@ -1,20 +1,23 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import jwt, { type SignOptions } from 'jsonwebtoken';
 import { db } from '../db';
 import { users, NewUser } from '../db/schema';
 import { eq, sql } from 'drizzle-orm';
 import { ConflictError, NotFoundError, UnauthorizedError } from '../utils/errors';
 
 export const generateTokens = (userId: string, email: string) => {
+  const accessExpiresIn = (process.env.JWT_ACCESS_EXPIRES_IN || '15m') as SignOptions['expiresIn'];
+  const refreshExpiresIn = (process.env.JWT_REFRESH_EXPIRES_IN || '7d') as SignOptions['expiresIn'];
+
   const accessToken = jwt.sign(
     { id: userId, email },
     process.env.JWT_ACCESS_SECRET!,
-    { expiresIn: '15m' }
+    { expiresIn: accessExpiresIn }
   );
   const refreshToken = jwt.sign(
     { id: userId, email },
     process.env.JWT_REFRESH_SECRET!,
-    { expiresIn: '7d' }
+    { expiresIn: refreshExpiresIn }
   );
   return { accessToken, refreshToken };
 };
@@ -83,22 +86,34 @@ export const getMe = async (userId: string) => {
   return user;
 };
 
-export const refreshAccessToken = (refreshToken: string) => {
+export const refreshAccessToken = async (refreshToken: string) => {
+  let decoded: { id: string; email: string };
   try {
-    const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!) as {
+    decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!) as {
       id: string;
       email: string;
     };
-    return generateTokens(decoded.id, decoded.email);
   } catch {
     throw new UnauthorizedError('Refresh token tidak valid');
   }
+
+  const [user] = await db
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(eq(users.id, decoded.id))
+    .limit(1);
+
+  if (!user) {
+    throw new UnauthorizedError('Pengguna tidak ditemukan atau sudah tidak aktif');
+  }
+
+  return generateTokens(user.id, user.email);
 };
 
 export const updateProfile = async (userId: string, nama: string) => {
   const [updatedUser] = await db
     .update(users)
-    .set({ nama })
+    .set({ nama: nama.trim() })
     .where(eq(users.id, userId))
     .returning({ id: users.id, nama: users.nama, email: users.email, siklusTgl: users.siklusTgl });
 

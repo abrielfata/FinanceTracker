@@ -55,7 +55,7 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-premium-base flex flex-col justify-center items-center px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F7F6F0] flex flex-col justify-center items-center px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-md mx-auto space-y-6">
         {/* Header Branding */}
         <div className="text-center space-y-2">
@@ -72,7 +72,7 @@ export default function Register() {
         <div className="bg-surface-container-lowest py-8 px-6 sm:px-10 rounded-3xl shadow-premium border border-premium-border/80">
           <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
             {error && (
-              <div className="bg-error-container/80 text-on-error-container px-4 py-3 rounded-xl text-sm font-medium border border-error/20 animate-fade-in">
+              <div className="bg-error-container/80 text-error px-4 py-3 rounded-xl text-sm font-semibold border border-error/20 animate-fade-in">
                 {error}
               </div>
             )}

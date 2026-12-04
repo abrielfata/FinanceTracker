@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 export default function Pengaturan() {
-  const { user, setAuth, logout, accessToken } = useAuthStore();
+  const { user, updateUser, logout } = useAuthStore();
   const navigate = useNavigate();
 
   const [nama, setNama] = useState(user?.nama || '');
@@ -32,10 +32,16 @@ export default function Pengaturan() {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanNama = nama.trim();
+    if (cleanNama.length < 2) {
+      toast.error('Nama minimal 2 karakter');
+      return;
+    }
     setIsSavingProfile(true);
     try {
-      const res = await api.put('/users/profile', { nama, siklusTgl: parseInt(siklusTgl) });
-      setAuth(res.data.user, accessToken!);
+      const res = await api.put('/users/profile', { nama: cleanNama, siklusTgl: parseInt(siklusTgl) });
+      updateUser(res.data.user);
+      setNama(res.data.user.nama);
       toast.success('Profil berhasil diperbarui!');
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Gagal memperbarui profil');

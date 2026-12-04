@@ -3,7 +3,7 @@ import Header from '../components/layout/Header';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import api from '../lib/axios';
-import { formatRupiah } from '../utils/helpers';
+import { formatRupiah, MAX_NOMINAL, NAMA_BULAN } from '../utils/helpers';
 import toast from 'react-hot-toast';
 import CurrencyInput from '../components/ui/CurrencyInput';
 
@@ -46,6 +46,7 @@ export default function SavingGoals() {
 
   // Modal State Form
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [nama, setNama] = useState('');
   const [targetNominal, setTargetNominal] = useState('');
@@ -56,6 +57,7 @@ export default function SavingGoals() {
 
   // Modal State Deposit
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
+  const [isDepositing, setIsDepositing] = useState(false);
   const [depositGoal, setDepositGoal] = useState<SavingGoal | null>(null);
   const [depositNominal, setDepositNominal] = useState('');
 
@@ -102,14 +104,18 @@ export default function SavingGoals() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!nama.trim()) return toast.error('Nama impian tabungan wajib diisi');
     const target = Number(targetNominal);
     if (!target || target <= 0) return toast.error('Target nominal harus valid');
+    if (target > MAX_NOMINAL) return toast.error('Target nominal melebihi batas maksimum');
+    const initialSaved = Number(terkumpulNominal) || 0;
+    if (initialSaved > MAX_NOMINAL) return toast.error('Saldo awal melebihi batas maksimum');
 
     const payload = {
-      nama,
+      nama: nama.trim(),
       targetNominal: target,
-      terkumpulNominal: Number(terkumpulNominal) || 0,
+      terkumpulNominal: initialSaved,
       targetBulan: targetBulan || undefined,
       kategori,
       warna: CATEGORY_COLORS[kategori] || '#2B6CB0',
@@ -117,6 +123,7 @@ export default function SavingGoals() {
       catatan,
     };
 
+    setIsSubmitting(true);
     try {
       if (editingId) {
         await api.put(`/saving-goals/${editingId}`, payload);
@@ -129,6 +136,8 @@ export default function SavingGoals() {
       fetchGoals();
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Terjadi kesalahan');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -140,10 +149,13 @@ export default function SavingGoals() {
 
   const handleDepositSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDepositing) return;
     const amount = Number(depositNominal);
     if (!amount || amount <= 0) return toast.error('Nominal setoran harus valid');
+    if (amount > MAX_NOMINAL) return toast.error('Nominal setoran melebihi batas maksimum');
     if (!depositGoal) return;
 
+    setIsDepositing(true);
     try {
       await api.post(`/saving-goals/${depositGoal.id}/deposit`, { nominal: amount });
       toast.success(`Setoran sebesar ${formatRupiah(amount)} berhasil ditambahkan! 🎉`);
@@ -151,6 +163,8 @@ export default function SavingGoals() {
       fetchGoals();
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Gagal menambahkan setoran');
+    } finally {
+      setIsDepositing(false);
     }
   };
 
@@ -319,6 +333,13 @@ export default function SavingGoals() {
                       </div>
                     </div>
 
+                    {goal.targetBulan && /^\d{4}-\d{2}$/.test(goal.targetBulan) && (
+                      <p className="text-xs text-on-surface-variant flex items-center gap-1 mb-2">
+                        <span className="material-symbols-outlined text-[14px]">event</span>
+                        Target: {NAMA_BULAN[Number(goal.targetBulan.split('-')[1]) - 1]} {goal.targetBulan.split('-')[0]}
+                      </p>
+                    )}
+
                     {goal.catatan && (
                       <p className="text-xs text-on-surface-variant italic mb-4 line-clamp-2">
                         "{goal.catatan}"
@@ -344,7 +365,7 @@ export default function SavingGoals() {
       {/* MODAL FORM TAMBAH / EDIT */}
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => !isSubmitting && setIsModalOpen(false)}
         title={editingId ? 'Edit Target Tabungan' : 'Tambah Target Tabungan'}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -384,19 +405,30 @@ export default function SavingGoals() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-on-surface mb-1">Kategori</label>
-            <select
-              value={kategori}
-              onChange={(e) => setKategori(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-            >
-              {Object.keys(CATEGORY_COLORS).map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-on-surface mb-1">Kategori</label>
+              <select
+                value={kategori}
+                onChange={(e) => setKategori(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                {Object.keys(CATEGORY_COLORS).map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-on-surface mb-1">Target Tercapai (Opsional)</label>
+              <input
+                type="month"
+                value={targetBulan}
+                onChange={(e) => setTargetBulan(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
           </div>
 
           <div>
@@ -413,16 +445,18 @@ export default function SavingGoals() {
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low text-xs font-medium"
+              className="px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low text-xs font-medium disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-premium-charcoal hover:bg-zinc-800 text-white text-xs font-bold shadow-sm"
+              disabled={isSubmitting}
+              className="px-5 py-2.5 rounded-xl bg-premium-charcoal hover:bg-zinc-800 text-white text-xs font-bold shadow-sm disabled:opacity-50"
             >
-              Simpan Target
+              {isSubmitting ? 'Menyimpan...' : 'Simpan Target'}
             </button>
           </div>
         </form>
@@ -431,7 +465,7 @@ export default function SavingGoals() {
       {/* MODAL SETOR TABUNGAN */}
       <Modal
         isOpen={isDepositModalOpen}
-        onClose={() => setIsDepositModalOpen(false)}
+        onClose={() => !isDepositing && setIsDepositModalOpen(false)}
         title={`Setor Uang: ${depositGoal?.nama ?? ''}`}
       >
         <form onSubmit={handleDepositSubmit} className="space-y-4">
@@ -455,17 +489,19 @@ export default function SavingGoals() {
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
+              disabled={isDepositing}
               onClick={() => setIsDepositModalOpen(false)}
-              className="px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low text-xs font-medium"
+              className="px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low text-xs font-medium disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5"
+              disabled={isDepositing}
+              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[16px]">check_circle</span>
-              Simpan Setoran
+              {isDepositing ? 'Menyimpan...' : 'Simpan Setoran'}
             </button>
           </div>
         </form>

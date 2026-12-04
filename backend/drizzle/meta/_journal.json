@@ -22,6 +22,20 @@
       "when": 1792089097057,
       "tag": "0002_thankful_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796402507859,
+      "tag": "0003_cynical_emma_frost",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796402800000,
+      "tag": "0004_sync_constraints",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { db } from '../db';
-import { savingGoals, type SavingGoal, type NewSavingGoal } from '../db/schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { savingGoals, type NewSavingGoal } from '../db/schema';
+import { eq, and, desc, sql } from 'drizzle-orm';
 import { NotFoundError, ValidationError } from '../utils/errors';
 
 export class SavingGoalService {
@@ -25,17 +25,28 @@ export class SavingGoalService {
 
   static async create(userId: string, data: Omit<NewSavingGoal, 'id' | 'userId' | 'createdAt'>) {
     if (!data.nama?.trim()) throw new ValidationError('Nama target tabungan wajib diisi');
-    if (!data.targetNominal || Number(data.targetNominal) <= 0) {
+    const target = Math.round(Number(data.targetNominal));
+    const terkumpul = Math.round(Number(data.terkumpulNominal) || 0);
+    if (!Number.isFinite(target) || target <= 0) {
       throw new ValidationError('Target nominal harus lebih besar dari 0');
+    }
+    if (!Number.isFinite(terkumpul) || terkumpul < 0) {
+      throw new ValidationError('Saldo awal tidak boleh negatif');
     }
 
     const [created] = await db
       .insert(savingGoals)
       .values({
-        ...data,
+        nama: data.nama.trim(),
+        targetNominal: target,
+        terkumpulNominal: terkumpul,
+        targetBulan: data.targetBulan ?? null,
+        kategori: data.kategori || 'Tabungan',
+        warna: data.warna || '#2B6CB0',
+        ikon: data.ikon || 'savings',
+        catatan: data.catatan ?? null,
         userId,
-        terkumpulNominal: Number(data.terkumpulNominal) || 0,
-        isCompleted: Number(data.terkumpulNominal) >= Number(data.targetNominal),
+        isCompleted: terkumpul >= target,
       })
       .returning();
 
@@ -49,14 +60,27 @@ export class SavingGoalService {
   ) {
     const existing = await this.getById(userId, id);
 
-    const targetNominal = data.targetNominal !== undefined ? Number(data.targetNominal) : existing.targetNominal;
+    const targetNominal =
+      data.targetNominal !== undefined ? Math.round(Number(data.targetNominal)) : existing.targetNominal;
     const terkumpulNominal =
-      data.terkumpulNominal !== undefined ? Number(data.terkumpulNominal) : existing.terkumpulNominal;
+      data.terkumpulNominal !== undefined ? Math.round(Number(data.terkumpulNominal)) : existing.terkumpulNominal;
+
+    if (!Number.isFinite(targetNominal) || targetNominal <= 0) {
+      throw new ValidationError('Target nominal harus lebih besar dari 0');
+    }
+    if (!Number.isFinite(terkumpulNominal) || terkumpulNominal < 0) {
+      throw new ValidationError('Nominal terkumpul tidak boleh negatif');
+    }
 
     const [updated] = await db
       .update(savingGoals)
       .set({
-        ...data,
+        ...(data.nama !== undefined && { nama: data.nama.trim() }),
+        ...(data.targetBulan !== undefined && { targetBulan: data.targetBulan }),
+        ...(data.kategori !== undefined && { kategori: data.kategori }),
+        ...(data.warna !== undefined && { warna: data.warna }),
+        ...(data.ikon !== undefined && { ikon: data.ikon }),
+        ...(data.catatan !== undefined && { catatan: data.catatan }),
         targetNominal,
         terkumpulNominal,
         isCompleted: terkumpulNominal >= targetNominal,
@@ -68,19 +92,21 @@ export class SavingGoalService {
   }
 
   static async addDeposit(userId: string, id: string, amount: number) {
-    if (!amount || amount <= 0) throw new ValidationError('Nominal setoran harus lebih dari 0');
-    const existing = await this.getById(userId, id);
-    const newTerkumpul = existing.terkumpulNominal + amount;
+    const safeAmount = Math.round(Number(amount));
+    if (!Number.isFinite(safeAmount) || safeAmount <= 0) {
+      throw new ValidationError('Nominal setoran harus lebih dari 0');
+    }
 
     const [updated] = await db
       .update(savingGoals)
       .set({
-        terkumpulNominal: newTerkumpul,
-        isCompleted: newTerkumpul >= existing.targetNominal,
+        terkumpulNominal: sql`${savingGoals.terkumpulNominal} + CAST(${safeAmount} AS BIGINT)`,
+        isCompleted: sql`(${savingGoals.terkumpulNominal} + CAST(${safeAmount} AS BIGINT)) >= ${savingGoals.targetNominal}`,
       })
       .where(and(eq(savingGoals.id, id), eq(savingGoals.userId, userId)))
       .returning();
 
+    if (!updated) throw new NotFoundError('Target tabungan tidak ditemukan');
     return updated;
   }
 

@@ -47,7 +47,7 @@ function App() {
     const initAuth = async () => {
       try {
         // Step 1: refresh → get new access token
-        const refreshRes = await api.post('/auth/refresh');
+        const refreshRes = await api.post('/auth/refresh', {}, { timeout: 25000 });
         const accessToken: string = refreshRes.data.accessToken;
 
         // Step 2: fetch user profile with the new token
@@ -69,7 +69,7 @@ function App() {
 
   if (isInitializing) {
     return (
-      <div className="min-h-screen bg-premium-base flex items-center justify-center">
+      <div className="min-h-screen bg-[#F7F6F0] flex items-center justify-center">
         <div className="flex flex-col items-center gap-6">
           <div className="relative flex items-center justify-center w-24 h-24">
             <div className="absolute inset-0 rounded-full border-[4px] border-primary/10"></div>

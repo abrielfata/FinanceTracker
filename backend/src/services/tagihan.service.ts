@@ -1,50 +1,80 @@
 import { db } from '../db';
 import { tagihan, tagihanBulan, NewTagihan, transaksi } from '../db/schema';
-import { eq, and, sql, isNull } from 'drizzle-orm';
+import { eq, and, isNull, ne } from 'drizzle-orm';
 import { NotFoundError } from '../utils/errors';
+import { clampDay, formatDateParts, getWIBParts } from '../utils/date';
 
-import { formatDateString } from '../utils/date';
-
-export const getTagihanList = async (userId: string, bulan?: string, tahun?: string) => {
-  const targetBulan = bulan ? parseInt(bulan) : new Date().getMonth() + 1;
-  const targetTahun = tahun ? parseInt(tahun) : new Date().getFullYear();
-
-  // Get active tagihan
+export const ensureTagihanBulanForMonth = async (
+  userId: string,
+  targetBulan: number,
+  targetTahun: number
+) => {
   const activeTagihan = await db
-    .select()
+    .select({
+      id: tagihan.id,
+      isBerulang: tagihan.isBerulang,
+      createdAt: tagihan.createdAt,
+    })
     .from(tagihan)
     .where(and(eq(tagihan.userId, userId), isNull(tagihan.deletedAt)));
 
-  // Ensure tagihan_bulan exists for all active tagihan for the requested month/year
-  if (activeTagihan.length > 0) {
-    const existingEntries = await db
-      .select({ tagihanId: tagihanBulan.tagihanId })
-      .from(tagihanBulan)
-      .where(
-        and(
-          eq(tagihanBulan.userId, userId),
-          eq(tagihanBulan.bulan, targetBulan),
-          eq(tagihanBulan.tahun, targetTahun)
-        )
-      );
+  if (activeTagihan.length === 0) return;
 
-    const existingTagihanIds = new Set(existingEntries.map((e) => e.tagihanId));
+  const existingEntries = await db
+    .select({ tagihanId: tagihanBulan.tagihanId })
+    .from(tagihanBulan)
+    .where(
+      and(
+        eq(tagihanBulan.userId, userId),
+        eq(tagihanBulan.bulan, targetBulan),
+        eq(tagihanBulan.tahun, targetTahun)
+      )
+    );
 
-    for (const t of activeTagihan) {
-      if (!existingTagihanIds.has(t.id)) {
-        await db
-          .insert(tagihanBulan)
-          .values({
-            tagihanId: t.id,
-            userId,
-            bulan: targetBulan,
-            tahun: targetTahun,
-            status: 'belum_lunas',
-          })
-          .onConflictDoNothing();
-      }
+  const existingTagihanIds = new Set(existingEntries.map((e) => e.tagihanId));
+
+  const toInsert: Array<{
+    tagihanId: string;
+    userId: string;
+    bulan: number;
+    tahun: number;
+    status: string;
+  }> = [];
+
+  for (const t of activeTagihan) {
+    if (existingTagihanIds.has(t.id)) continue;
+
+    const createdParts = getWIBParts(t.createdAt ? new Date(t.createdAt) : new Date());
+    const isBeforeCreation =
+      targetTahun < createdParts.year ||
+      (targetTahun === createdParts.year && targetBulan < createdParts.month);
+
+    if (isBeforeCreation) continue;
+
+    if (t.isBerulang === false && (targetTahun !== createdParts.year || targetBulan !== createdParts.month)) {
+      continue;
     }
+
+    toInsert.push({
+      tagihanId: t.id,
+      userId,
+      bulan: targetBulan,
+      tahun: targetTahun,
+      status: 'belum_lunas',
+    });
   }
+
+  if (toInsert.length > 0) {
+    await db.insert(tagihanBulan).values(toInsert).onConflictDoNothing();
+  }
+};
+
+export const getTagihanList = async (userId: string, bulan?: number, tahun?: number) => {
+  const wibNow = getWIBParts();
+  const targetBulan = bulan ?? wibNow.month;
+  const targetTahun = tahun ?? wibNow.year;
+
+  await ensureTagihanBulanForMonth(userId, targetBulan, targetTahun);
 
   const list = await db
     .select({
@@ -72,10 +102,12 @@ export const getTagihanList = async (userId: string, bulan?: string, tahun?: str
     .where(and(eq(tagihan.userId, userId), isNull(tagihan.deletedAt)))
     .orderBy(tagihan.tanggalJatuhTempo);
 
-  return list.map((item) => ({
-    ...item,
-    nominal: Number(item.nominal),
-  }));
+  return list
+    .filter((item) => item.isBerulang !== false || item.tagihanBulanId !== null)
+    .map((item) => ({
+      ...item,
+      nominal: Number(item.nominal),
+    }));
 };
 
 export const createTagihan = async (userId: string, data: Omit<NewTagihan, 'userId'>) => {
@@ -84,15 +116,17 @@ export const createTagihan = async (userId: string, data: Omit<NewTagihan, 'user
     .values({ ...data, userId })
     .returning();
 
-  // Auto-create tagihan_bulan for current month
-  const now = new Date();
-  await db.insert(tagihanBulan).values({
-    tagihanId: newTagihan.id,
-    userId,
-    bulan: now.getMonth() + 1,
-    tahun: now.getFullYear(),
-    status: 'belum_lunas',
-  }).onConflictDoNothing();
+  const wibNow = getWIBParts();
+  await db
+    .insert(tagihanBulan)
+    .values({
+      tagihanId: newTagihan.id,
+      userId,
+      bulan: wibNow.month,
+      tahun: wibNow.year,
+      status: 'belum_lunas',
+    })
+    .onConflictDoNothing();
 
   return newTagihan;
 };
@@ -101,7 +135,7 @@ export const updateTagihan = async (userId: string, tagihanId: string, data: Par
   const [updatedTagihan] = await db
     .update(tagihan)
     .set(data)
-    .where(and(eq(tagihan.id, tagihanId), eq(tagihan.userId, userId)))
+    .where(and(eq(tagihan.id, tagihanId), eq(tagihan.userId, userId), isNull(tagihan.deletedAt)))
     .returning();
 
   if (!updatedTagihan) {
@@ -115,7 +149,7 @@ export const deleteTagihan = async (userId: string, tagihanId: string) => {
   const [deletedTagihan] = await db
     .update(tagihan)
     .set({ deletedAt: new Date() })
-    .where(and(eq(tagihan.id, tagihanId), eq(tagihan.userId, userId)))
+    .where(and(eq(tagihan.id, tagihanId), eq(tagihan.userId, userId), isNull(tagihan.deletedAt)))
     .returning({ id: tagihan.id });
 
   if (!deletedTagihan) {
@@ -124,37 +158,54 @@ export const deleteTagihan = async (userId: string, tagihanId: string) => {
 };
 
 export const payTagihan = async (userId: string, tagihanBulanId: string) => {
-  const [existing] = await db
-    .select()
-    .from(tagihanBulan)
-    .where(and(eq(tagihanBulan.id, tagihanBulanId), eq(tagihanBulan.userId, userId)))
-    .limit(1);
-
-  if (!existing) {
-    throw new NotFoundError('Data tagihan bulan tidak ditemukan');
-  }
-
-  if (existing.status === 'lunas') {
-    return existing;
-  }
-
+  // Atomic conditional update prevents duplicate transactions under concurrent requests
   const [data] = await db
     .update(tagihanBulan)
     .set({ status: 'lunas', tanggalBayar: new Date() })
-    .where(and(eq(tagihanBulan.id, tagihanBulanId), eq(tagihanBulan.userId, userId)))
+    .where(
+      and(
+        eq(tagihanBulan.id, tagihanBulanId),
+        eq(tagihanBulan.userId, userId),
+        ne(tagihanBulan.status, 'lunas')
+      )
+    )
     .returning();
 
-  if (!data || !data.tagihanId) return data;
+  if (!data) {
+    const [existing] = await db
+      .select()
+      .from(tagihanBulan)
+      .where(and(eq(tagihanBulan.id, tagihanBulanId), eq(tagihanBulan.userId, userId)))
+      .limit(1);
 
-  const [baseTagihan] = await db.select().from(tagihan).where(eq(tagihan.id, data.tagihanId));
+    if (!existing) {
+      throw new NotFoundError('Data tagihan bulan tidak ditemukan');
+    }
+    return existing;
+  }
+
+  if (!data.tagihanId) return data;
+
+  const [baseTagihan] = await db
+    .select()
+    .from(tagihan)
+    .where(and(eq(tagihan.id, data.tagihanId), eq(tagihan.userId, userId)))
+    .limit(1);
+
   if (baseTagihan) {
+    const wibNow = getWIBParts();
+    const isCurrentMonth = data.bulan === wibNow.month && data.tahun === wibNow.year;
+    const tanggalTransaksi = isCurrentMonth
+      ? wibNow.dateStr
+      : formatDateParts(data.tahun, data.bulan, clampDay(data.tahun, data.bulan, baseTagihan.tanggalJatuhTempo));
+
     await db.insert(transaksi).values({
       userId,
       jenis: 'pengeluaran',
       nominal: baseTagihan.nominal,
       kategori: baseTagihan.kategori,
       deskripsi: `Bayar Tagihan: ${baseTagihan.nama}`,
-      tanggal: formatDateString(new Date()),
+      tanggal: tanggalTransaksi,
       tagihanBulanId: data.id,
     });
   }
@@ -173,9 +224,10 @@ export const cancelPayTagihan = async (userId: string, tagihanBulanId: string) =
     throw new NotFoundError('Data tagihan bulan tidak ditemukan');
   }
 
-  await db.update(transaksi)
+  await db
+    .update(transaksi)
     .set({ deletedAt: new Date() })
-    .where(eq(transaksi.tagihanBulanId, data.id));
+    .where(and(eq(transaksi.tagihanBulanId, data.id), eq(transaksi.userId, userId), isNull(transaksi.deletedAt)));
 
   return data;
 };

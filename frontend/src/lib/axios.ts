@@ -2,11 +2,16 @@ import axios from 'axios';
 import { useAuthStore } from '../store/useAuthStore';
 
 const envApiUrl = import.meta.env.VITE_API_URL || '';
-const API_URL = envApiUrl ? (envApiUrl.endsWith('/api') ? envApiUrl : `${envApiUrl.endsWith('/') ? envApiUrl.slice(0, -1) : envApiUrl}/api`) : '/api';
+const API_URL = envApiUrl
+  ? envApiUrl.endsWith('/api')
+    ? envApiUrl
+    : `${envApiUrl.endsWith('/') ? envApiUrl.slice(0, -1) : envApiUrl}/api`
+  : '/api';
 
 const api = axios.create({
   baseURL: API_URL,
   withCredentials: true, // include httpOnly cookie for refresh_token
+  timeout: 35000, // allow Render free-tier cold start while avoiding infinite hangs
 });
 
 // Attach access token to every request
@@ -34,6 +39,9 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    if (!originalRequest) {
+      return Promise.reject(error);
+    }
 
     if (
       error.response?.status === 401 &&
@@ -43,7 +51,8 @@ api.interceptors.response.use(
       !originalRequest.url?.includes('/auth/register')
     ) {
       if (isRefreshing) {
-        return new Promise((resolve, reject) => {
+        originalRequest._retry = true;
+        return new Promise<string>((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         }).then((token) => {
           originalRequest.headers.Authorization = `Bearer ${token}`;
@@ -55,7 +64,7 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const { data } = await axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true });
+        const { data } = await axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true, timeout: 35000 });
         const newToken = data.accessToken;
         useAuthStore.getState().setAccessToken(newToken);
         processQueue(null, newToken);
