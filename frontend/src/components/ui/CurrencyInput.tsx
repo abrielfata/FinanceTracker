@@ -40,7 +40,7 @@ export default function CurrencyInput({
           const cleanDigits = newRaw.replace(/^0+/, '');
 
           if (!cleanDigits) {
-            onChange(undefined);
+            onChange(0);
             return;
           }
 
@@ -79,7 +79,7 @@ export default function CurrencyInput({
     const cleanDigits = rawText.replace(/\D/g, '').replace(/^0+/, '');
 
     if (!cleanDigits) {
-      onChange(undefined);
+      onChange(0);
       return;
     }
 
@@ -110,6 +110,7 @@ export default function CurrencyInput({
       ref={inputRef}
       type="text"
       inputMode="numeric"
+      autoComplete="off"
       id={id}
       value={displayValue}
       onChange={handleChange}
