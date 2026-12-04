@@ -64,6 +64,44 @@ export default function CurrencyInput({
           });
         }
       }
+    } else if (e.key === 'Delete') {
+      const input = e.currentTarget;
+      const { selectionStart, selectionEnd, value: currentVal } = input;
+      // Jika kursor persis di depan titik pemisah ribuan (contoh: "50|.000"), hapus digit setelah titik
+      if (selectionStart !== null && selectionStart === selectionEnd && selectionStart < currentVal.length - 1) {
+        if (currentVal[selectionStart] === '.') {
+          e.preventDefault();
+          const beforeDot = currentVal.slice(0, selectionStart);
+          const afterDot = currentVal.slice(selectionStart + 1);
+          const newAfterDot = afterDot.slice(1);
+          const newRaw = (beforeDot + newAfterDot).replace(/\D/g, '');
+          const cleanDigits = newRaw.replace(/^0+/, '');
+
+          if (!cleanDigits) {
+            onChange(0);
+            return;
+          }
+
+          const num = parseInt(cleanDigits, 10);
+          onChange(num);
+
+          const formatted = num.toLocaleString('id-ID');
+          const targetDigits = beforeDot.replace(/\D/g, '').length;
+
+          requestAnimationFrame(() => {
+            let digitCount = 0;
+            let newCursor = 0;
+            for (let i = 0; i < formatted.length; i++) {
+              if (/\d/.test(formatted[i])) digitCount++;
+              if (digitCount === targetDigits) {
+                newCursor = i + 1;
+                break;
+              }
+            }
+            input.setSelectionRange(newCursor, newCursor);
+          });
+        }
+      }
     }
   };
 

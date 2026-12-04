@@ -177,6 +177,7 @@ export interface ExportData {
   transaksi: any[];
   tagihan: any[];
   budget: any[];
+  savingGoals?: any[];
 }
 
 export const exportToExcel = async (data: ExportData, filename: string) => {
@@ -311,6 +312,43 @@ export const exportToExcel = async (data: ExportData, filename: string) => {
         row.getCell('tahun').alignment = { horizontal: 'center' };
         row.getCell('bulan').alignment = { horizontal: 'center' };
         row.getCell('nominal').numFmt = '"Rp"#,##0;[Red]\\-"Rp"#,##0';
+      }
+    });
+  }
+
+  // --- SHEET 4: TARGET TABUNGAN ---
+  if (data.savingGoals && data.savingGoals.length > 0) {
+    const ws4 = workbook.addWorksheet('Target Tabungan');
+    ws4.columns = [
+      { header: 'Nama Target', key: 'nama', width: 30 },
+      { header: 'Kategori', key: 'kategori', width: 18 },
+      { header: 'Terkumpul', key: 'terkumpul', width: 20 },
+      { header: 'Target Nominal', key: 'target', width: 20 },
+      { header: 'Target Bulan', key: 'targetBulan', width: 15 },
+      { header: 'Status', key: 'status', width: 15 },
+    ];
+
+    ws4.getRow(1).font = headerStyle.font;
+    ws4.getRow(1).fill = headerStyle.fill;
+    ws4.getRow(1).alignment = headerStyle.alignment;
+
+    data.savingGoals.forEach((item) => {
+      ws4.addRow({
+        nama: item.nama,
+        kategori: item.kategori,
+        terkumpul: item.terkumpulNominal,
+        target: item.targetNominal,
+        targetBulan: item.targetBulan || '-',
+        status: item.isCompleted ? 'Tercapai' : 'Berjalan',
+      });
+    });
+
+    ws4.eachRow((row, rowNumber) => {
+      if (rowNumber > 1) {
+        row.getCell('terkumpul').numFmt = '"Rp"#,##0;[Red]\\-"Rp"#,##0';
+        row.getCell('target').numFmt = '"Rp"#,##0;[Red]\\-"Rp"#,##0';
+        row.getCell('targetBulan').alignment = { horizontal: 'center' };
+        row.getCell('status').alignment = { horizontal: 'center' };
       }
     });
   }

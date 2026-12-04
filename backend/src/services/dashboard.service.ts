@@ -1,6 +1,6 @@
 import { db } from '../db';
-import { transaksi, tagihan, tagihanBulan, budget, users } from '../db/schema';
-import { eq, and, sql, isNull, gte, lte, or, ne } from 'drizzle-orm';
+import { transaksi, tagihan, tagihanBulan, budget, users, savingGoals } from '../db/schema';
+import { eq, and, sql, isNull, gte, lte, or, ne, desc } from 'drizzle-orm';
 import { getSpendingSubquery, autoCopyPreviousBudget } from './budget.service';
 import { ensureTagihanBulanForMonth } from './tagihan.service';
 import {
@@ -252,7 +252,7 @@ export const getTrendSummary = async (userId: string, filterStartDate?: string, 
 };
 
 export const getAllExportData = async (userId: string) => {
-  const [transaksiData, tagihanData, budgetData] = await Promise.all([
+  const [transaksiData, tagihanData, budgetData, savingGoalsData] = await Promise.all([
     db
       .select({
         id: transaksi.id,
@@ -291,11 +291,27 @@ export const getAllExportData = async (userId: string) => {
       .from(budget)
       .where(eq(budget.userId, userId))
       .orderBy(sql`${budget.tahun} DESC, ${budget.bulan} DESC`),
+
+    db
+      .select({
+        id: savingGoals.id,
+        nama: savingGoals.nama,
+        kategori: savingGoals.kategori,
+        targetNominal: savingGoals.targetNominal,
+        terkumpulNominal: savingGoals.terkumpulNominal,
+        targetBulan: savingGoals.targetBulan,
+        isCompleted: savingGoals.isCompleted,
+        catatan: savingGoals.catatan,
+      })
+      .from(savingGoals)
+      .where(eq(savingGoals.userId, userId))
+      .orderBy(desc(savingGoals.createdAt)),
   ]);
 
   return {
     transaksi: transaksiData,
     tagihan: tagihanData,
     budget: budgetData,
+    savingGoals: savingGoalsData,
   };
 };

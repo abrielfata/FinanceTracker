@@ -47,7 +47,7 @@ export default function Budget() {
     fetchBudget();
   }, [startDate, endDate, bulan, tahun]);
 
-  const getClearedKey = (b: number, t: number) => `fitrack:budget-cleared-${t}-${b}`;
+  const getClearedKey = (b: number, t: number) => `fitrack:budget-cleared-${user?.id || 'anon'}-${t}-${b}`;
 
   const fetchBudget = async (forceSkipAutoCopy: boolean = false) => {
     setIsLoading(true);
@@ -138,7 +138,7 @@ export default function Budget() {
   return (
     <>
       <Header title="Budget Bulanan" />
-      <main className="px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in">
+      <main className="px-4 sm:px-6 md:px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in">
         
         {/* Actions & Filters */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-lg gap-4 relative z-20">

@@ -42,7 +42,8 @@ export default function DateRangeFilter({ startDate, endDate, onChange, label }:
   };
 
   const handleApply = () => {
-    if (tempStart && tempEnd && tempStart > tempEnd) {
+    if (!tempStart || !tempEnd) return;
+    if (tempStart > tempEnd) {
       onChange(tempEnd, tempStart);
     } else {
       onChange(tempStart, tempEnd);
@@ -158,7 +159,8 @@ export default function DateRangeFilter({ startDate, endDate, onChange, label }:
             </button>
             <button 
               onClick={handleApply}
-              className="px-6 py-2.5 bg-primary text-on-primary rounded-xl text-body-sm font-bold hover:bg-primary/90 transition-colors shadow-sm"
+              disabled={!tempStart || !tempEnd}
+              className="px-6 py-2.5 bg-primary text-on-primary rounded-xl text-body-sm font-bold hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Terapkan
             </button>

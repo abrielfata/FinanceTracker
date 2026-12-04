@@ -92,7 +92,7 @@ export default function Tagihan() {
         await api.put(`/tagihan/${editingData.id}`, data);
         toast.success('Tagihan berhasil diperbarui');
       } else {
-        await api.post('/tagihan', data);
+        await api.post('/tagihan', { ...data, bulan, tahun });
         toast.success('Tagihan berhasil ditambahkan');
       }
       setIsModalOpen(false);
@@ -133,7 +133,7 @@ export default function Tagihan() {
   return (
     <>
       <Header title="Tagihan Rutin" />
-      <main className="px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in">
+      <main className="px-4 sm:px-6 md:px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in">
         
         {/* Actions & Filters */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-lg gap-4 relative z-20">
