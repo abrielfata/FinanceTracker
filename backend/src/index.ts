@@ -30,7 +30,10 @@ if (process.env.NODE_ENV !== 'production') {
   allowedOrigins.add('http://localhost:5173');
 }
 
-// Allow Vercel previews ONLY when explicitly opted in or when FRONTEND_URL is not yet configured
+// Allow Vercel preview/deployment URLs scoped strictly to this FiTrack Vercel project
+const PROJECT_VERCEL_ORIGIN_REGEX = /^https:\/\/fitrack(?:-[a-z0-9-]+)?-fates-projects-6b260efc\.vercel\.app$/;
+
+// Allow broad Vercel previews ONLY when explicitly opted in or when FRONTEND_URL is not yet configured
 const allowVercelFallback =
   process.env.ALLOW_VERCEL_PREVIEWS === 'true' ||
   (process.env.NODE_ENV === 'production' && configuredOrigins.length === 0);
@@ -47,7 +50,7 @@ app.use(
       if (!origin) return callback(null, true);
 
       const normalized = origin.replace(/\/$/, '');
-      if (allowedOrigins.has(normalized)) {
+      if (allowedOrigins.has(normalized) || PROJECT_VERCEL_ORIGIN_REGEX.test(normalized)) {
         return callback(null, true);
       }
 
@@ -58,6 +61,7 @@ app.use(
       callback(new Error('Not allowed by CORS'));
     },
     credentials: true,
+    optionsSuccessStatus: 204,
   })
 );
 app.use(express.json());
