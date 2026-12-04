@@ -68,7 +68,7 @@ export default function Pengaturan() {
   return (
     <>
       <Header title="Pengaturan Akun" />
-      <main className="px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in">
+      <main className="px-4 sm:px-6 md:px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in">
         
         <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter">
           {/* Profile Section */}

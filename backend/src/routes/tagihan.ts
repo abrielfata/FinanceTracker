@@ -14,6 +14,8 @@ const tagihanSchema = z.object({
   kategori: z.string().trim().min(1).default('Lainnya'),
   catatan: z.string().max(500).optional(),
   isBerulang: z.boolean().default(true),
+  bulan: z.number().int().min(1).max(12).optional(),
+  tahun: z.number().int().min(2020).max(2100).optional(),
 });
 
 const listQuerySchema = z.object({
@@ -48,10 +50,15 @@ router.post('/', async (req: AuthRequest, res: Response, next: NextFunction): Pr
   }
 
   try {
-    const data = await TagihanService.createTagihan(req.user!.id, {
-      ...parsed.data,
-      nominal: Math.round(parsed.data.nominal),
-    });
+    const { bulan, tahun, ...tagihanPayload } = parsed.data;
+    const data = await TagihanService.createTagihan(
+      req.user!.id,
+      {
+        ...tagihanPayload,
+        nominal: Math.round(tagihanPayload.nominal),
+      },
+      bulan && tahun ? { bulan, tahun } : undefined
+    );
     res.status(201).json({ message: 'Tagihan berhasil ditambahkan', data });
   } catch (err) {
     next(err);

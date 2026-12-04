@@ -203,7 +203,7 @@ export default function Transaksi() {
   return (
     <>
       <Header title="Riwayat Transaksi" />
-      <main className="px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in">
+      <main className="px-4 sm:px-6 md:px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in">
         
         {/* Actions & Filters */}
         <div className="flex flex-col gap-4 mb-lg relative z-20">

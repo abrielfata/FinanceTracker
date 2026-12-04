@@ -1,6 +1,6 @@
 import { db } from '../db';
 import { tagihan, tagihanBulan, NewTagihan, transaksi } from '../db/schema';
-import { eq, and, isNull, ne } from 'drizzle-orm';
+import { eq, and, isNull, ne, inArray } from 'drizzle-orm';
 import { NotFoundError } from '../utils/errors';
 import { clampDay, formatDateParts, getWIBParts } from '../utils/date';
 
@@ -33,6 +33,20 @@ export const ensureTagihanBulanForMonth = async (
 
   const existingTagihanIds = new Set(existingEntries.map((e) => e.tagihanId));
 
+  // For non-recurring bills, check if a tagihan_bulan entry already exists in ANY month
+  const nonRecurringIds = activeTagihan
+    .filter((t) => t.isBerulang === false && !existingTagihanIds.has(t.id))
+    .map((t) => t.id);
+
+  let nonRecurringWithAnyEntry = new Set<string | null>();
+  if (nonRecurringIds.length > 0) {
+    const anyEntries = await db
+      .select({ tagihanId: tagihanBulan.tagihanId })
+      .from(tagihanBulan)
+      .where(and(eq(tagihanBulan.userId, userId), inArray(tagihanBulan.tagihanId, nonRecurringIds)));
+    nonRecurringWithAnyEntry = new Set(anyEntries.map((e) => e.tagihanId));
+  }
+
   const toInsert: Array<{
     tagihanId: string;
     userId: string;
@@ -43,6 +57,10 @@ export const ensureTagihanBulanForMonth = async (
 
   for (const t of activeTagihan) {
     if (existingTagihanIds.has(t.id)) continue;
+
+    if (t.isBerulang === false && nonRecurringWithAnyEntry.has(t.id)) {
+      continue;
+    }
 
     const createdParts = getWIBParts(t.createdAt ? new Date(t.createdAt) : new Date());
     const isBeforeCreation =
@@ -110,7 +128,11 @@ export const getTagihanList = async (userId: string, bulan?: number, tahun?: num
     }));
 };
 
-export const createTagihan = async (userId: string, data: Omit<NewTagihan, 'userId'>) => {
+export const createTagihan = async (
+  userId: string,
+  data: Omit<NewTagihan, 'userId'>,
+  targetPeriod?: { bulan: number; tahun: number }
+) => {
   const [newTagihan] = await db
     .insert(tagihan)
     .values({ ...data, userId })
@@ -122,8 +144,8 @@ export const createTagihan = async (userId: string, data: Omit<NewTagihan, 'user
     .values({
       tagihanId: newTagihan.id,
       userId,
-      bulan: wibNow.month,
-      tahun: wibNow.year,
+      bulan: targetPeriod?.bulan ?? wibNow.month,
+      tahun: targetPeriod?.tahun ?? wibNow.year,
       status: 'belum_lunas',
     })
     .onConflictDoNothing();
