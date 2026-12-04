@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
-import { getSiklusDateRange } from '../../utils/helpers';
+import { getSiklusDateRange, parseDateParts } from '../../utils/helpers';
 
 interface DateRangeFilterProps {
   startDate: string;
@@ -36,13 +36,17 @@ export default function DateRangeFilter({ startDate, endDate, onChange, label }:
 
   const formatShortDate = (dateString: string) => {
     if (!dateString) return '';
-    const date = new Date(dateString);
+    const { year, month, day } = parseDateParts(dateString);
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
-    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear().toString().slice(-2)}`;
+    return `${day} ${months[month - 1]} ${year.toString().slice(-2)}`;
   };
 
   const handleApply = () => {
-    onChange(tempStart, tempEnd);
+    if (tempStart && tempEnd && tempStart > tempEnd) {
+      onChange(tempEnd, tempStart);
+    } else {
+      onChange(tempStart, tempEnd);
+    }
     setIsOpen(false);
   };
 
@@ -54,9 +58,8 @@ export default function DateRangeFilter({ startDate, endDate, onChange, label }:
 
   const handlePresetBulanLalu = () => {
     const currentCycle = getSiklusDateRange(siklusTgl, new Date());
-    // Get date 1 day before current cycle start to evaluate previous cycle
-    const currentStart = new Date(currentCycle.start);
-    const prevRefDate = new Date(currentStart.setDate(currentStart.getDate() - 1));
+    const { year, month, day } = parseDateParts(currentCycle.start);
+    const prevRefDate = new Date(year, month - 1, day - 1);
     const { start, end } = getSiklusDateRange(siklusTgl, prevRefDate);
     onChange(start, end);
     setIsOpen(false);

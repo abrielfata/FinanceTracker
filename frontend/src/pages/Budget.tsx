@@ -7,7 +7,7 @@ import DateRangeFilter from '../components/ui/DateRangeFilter';
 import BudgetForm, { type BudgetFormData } from '../components/budget/BudgetForm';
 import toast from 'react-hot-toast';
 import api from '../lib/axios';
-import { formatRupiah, KATEGORI_ICON, KATEGORI_COLOR, getBudgetPersen, getSiklusDateRange, getCurrentCycleBulanTahun } from '../utils/helpers';
+import { formatRupiah, KATEGORI_ICON, KATEGORI_COLOR, getBudgetPersen, getSiklusDateRange, getCurrentCycleBulanTahun, getCycleBulanTahunFromRange } from '../utils/helpers';
 import { useAuthStore } from '../store/useAuthStore';
 
 interface BudgetItem {
@@ -47,10 +47,21 @@ export default function Budget() {
     fetchBudget();
   }, [startDate, endDate, bulan, tahun]);
 
-  const fetchBudget = async () => {
+  const getClearedKey = (b: number, t: number) => `fitrack:budget-cleared-${t}-${b}`;
+
+  const fetchBudget = async (forceSkipAutoCopy: boolean = false) => {
     setIsLoading(true);
     try {
-      const res = await api.get('/budget', { params: { bulan, tahun, startDate, endDate } });
+      const isCleared = forceSkipAutoCopy || localStorage.getItem(getClearedKey(bulan, tahun)) === '1';
+      const res = await api.get('/budget', {
+        params: {
+          bulan,
+          tahun,
+          startDate,
+          endDate,
+          ...(isCleared && { skipAutoCopy: 'true' }),
+        },
+      });
       setBudgetList(res.data.data);
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Gagal mengambil data budget');
@@ -77,7 +88,15 @@ export default function Budget() {
     try {
       await api.delete(`/budget/${deleteId}`);
       toast.success('Budget berhasil dihapus');
-      fetchBudget();
+      if (budgetList.length <= 1) {
+        try {
+          localStorage.setItem(getClearedKey(bulan, tahun), '1');
+        } catch {
+          // ignore storage errors
+        }
+      }
+      fetchBudget(true);
+      window.dispatchEvent(new Event('fitrack:refresh-notifications'));
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Gagal menghapus budget');
     } finally {
@@ -95,6 +114,11 @@ export default function Budget() {
         await api.post('/budget', data);
         toast.success('Budget berhasil ditambahkan');
       }
+      try {
+        localStorage.removeItem(getClearedKey(data.bulan, data.tahun));
+      } catch {
+        // ignore storage errors
+      }
       setIsModalOpen(false);
 
       if (data.bulan !== bulan || data.tahun !== tahun) {
@@ -103,6 +127,7 @@ export default function Budget() {
       } else {
         fetchBudget();
       }
+      window.dispatchEvent(new Event('fitrack:refresh-notifications'));
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Gagal menyimpan budget');
     } finally {
@@ -122,8 +147,11 @@ export default function Budget() {
               startDate={startDate}
               endDate={endDate}
               onChange={(start, end) => {
+                const { bulan: nextBulan, tahun: nextTahun } = getCycleBulanTahunFromRange(start, end);
                 setStartDate(start);
                 setEndDate(end);
+                setBulan(nextBulan);
+                setTahun(nextTahun);
               }}
             />
           </div>

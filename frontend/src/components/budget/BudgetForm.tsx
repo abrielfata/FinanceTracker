@@ -1,14 +1,15 @@
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { KATEGORI_LIST } from '../../utils/helpers';
+import { KATEGORI_BUDGET, MAX_NOMINAL } from '../../utils/helpers';
 import CurrencyInput from '../ui/CurrencyInput';
 
 const budgetSchema = z.object({
   kategori: z.string().min(1, 'Kategori wajib diisi'),
   nominal: z
     .number({ message: 'Nominal target wajib diisi' })
-    .positive('Nominal harus lebih dari 0'),
+    .positive('Nominal harus lebih dari 0')
+    .max(MAX_NOMINAL, 'Nominal melebihi batas maksimum'),
   deskripsi: z.string().optional(),
   bulan: z.number().min(1).max(12),
   tahun: z.number().min(2020).max(2100),
@@ -42,7 +43,12 @@ export default function BudgetForm({ initialData, onSubmit, isLoading, onCancel,
   });
 
   // Filter out categories that are already used, EXCEPT the one we are editing
-  const availableCategories = KATEGORI_LIST.filter(
+  const baseCategories =
+    initialData?.kategori && !KATEGORI_BUDGET.includes(initialData.kategori)
+      ? [...KATEGORI_BUDGET, initialData.kategori]
+      : KATEGORI_BUDGET;
+
+  const availableCategories = baseCategories.filter(
     (cat) => !usedCategories.includes(cat) || cat === initialData?.kategori
   );
 

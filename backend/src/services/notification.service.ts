@@ -2,8 +2,8 @@ import { db } from '../db';
 import { tagihan, tagihanBulan, budget, users } from '../db/schema';
 import { eq, and, isNull } from 'drizzle-orm';
 import { getSpendingSubquery, autoCopyPreviousBudget } from './budget.service';
-
-import { formatDateString } from '../utils/date';
+import { ensureTagihanBulanForMonth } from './tagihan.service';
+import { clampDay, diffCalendarDays, getSiklusRange, getWIBParts } from '../utils/date';
 
 export interface NotificationItem {
   id: string;
@@ -15,116 +15,90 @@ export interface NotificationItem {
 
 export const getDynamicNotifications = async (userId: string): Promise<NotificationItem[]> => {
   const notifications: NotificationItem[] = [];
-  const now = new Date();
-  const currentBulan = now.getMonth() + 1;
-  const currentTahun = now.getFullYear();
-  const today = now.getDate();
+  const wibNow = getWIBParts();
 
   // Get user's salary cycle date
   const [u] = await db.select({ siklusTgl: users.siklusTgl }).from(users).where(eq(users.id, userId)).limit(1);
   const siklusTgl = u?.siklusTgl || 26;
+  const cycle = getSiklusRange(siklusTgl, wibNow);
 
-  let targetBulan = currentBulan;
-  let targetTahun = currentTahun;
-  let startYear = currentTahun;
-  let startMonth = currentBulan;
-  let endYear = currentTahun;
-  let endMonth = currentBulan;
-  let startDate = '';
-  let endDate = '';
+  // 1. Tagihan Alerts: check current calendar month (for overdue & imminent due dates)
+  await ensureTagihanBulanForMonth(userId, wibNow.month, wibNow.year);
 
-  if (siklusTgl === 1) {
-    const lastDay = new Date(currentTahun, currentBulan, 0).getDate();
-    startDate = `${currentTahun}-${String(currentBulan).padStart(2, '0')}-01`;
-    endDate = `${currentTahun}-${String(currentBulan).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-  } else if (today >= siklusTgl) {
-    targetBulan = currentBulan + 1;
-    if (targetBulan > 12) {
-      targetBulan = 1;
-      targetTahun += 1;
-    }
-    endMonth = currentBulan + 1;
-    if (endMonth > 12) {
-      endMonth = 1;
-      endYear += 1;
-    }
-    startDate = `${startYear}-${String(startMonth).padStart(2, '0')}-${String(siklusTgl).padStart(2, '0')}`;
-    endDate = `${endYear}-${String(endMonth).padStart(2, '0')}-${String(siklusTgl - 1).padStart(2, '0')}`;
-  } else {
-    startMonth = currentBulan - 1;
-    if (startMonth === 0) {
-      startMonth = 12;
-      startYear -= 1;
-    }
-    startDate = `${startYear}-${String(startMonth).padStart(2, '0')}-${String(siklusTgl).padStart(2, '0')}`;
-    endDate = `${endYear}-${String(endMonth).padStart(2, '0')}-${String(siklusTgl - 1).padStart(2, '0')}`;
-  }
-
-  // 1. Tagihan Alerts
-  const tagihanList = await db
-    .select({
-      id: tagihan.id,
-      nama: tagihan.nama,
-      tanggalJatuhTempo: tagihan.tanggalJatuhTempo,
-      status: tagihanBulan.status,
-    })
-    .from(tagihan)
-    .leftJoin(
-      tagihanBulan,
-      and(
-        eq(tagihanBulan.tagihanId, tagihan.id),
-        eq(tagihanBulan.bulan, targetBulan),
-        eq(tagihanBulan.tahun, targetTahun)
+  const checkTagihanForMonth = async (bulan: number, tahun: number, includeOverdue: boolean) => {
+    const rows = await db
+      .select({
+        id: tagihan.id,
+        nama: tagihan.nama,
+        tanggalJatuhTempo: tagihan.tanggalJatuhTempo,
+        isBerulang: tagihan.isBerulang,
+        status: tagihanBulan.status,
+        tagihanBulanId: tagihanBulan.id,
+      })
+      .from(tagihan)
+      .leftJoin(
+        tagihanBulan,
+        and(
+          eq(tagihanBulan.tagihanId, tagihan.id),
+          eq(tagihanBulan.bulan, bulan),
+          eq(tagihanBulan.tahun, tahun)
+        )
       )
-    )
-    .where(
-      and(
-        eq(tagihan.userId, userId),
-        isNull(tagihan.deletedAt)
-      )
-    );
+      .where(and(eq(tagihan.userId, userId), isNull(tagihan.deletedAt)));
 
-  for (const t of tagihanList) {
-    if (t.status === 'lunas') continue;
-    
-    const jatuhTempo = new Date(targetTahun, targetBulan - 1, t.tanggalJatuhTempo);
-    const diffDays = Math.ceil((jatuhTempo.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    
-    if (diffDays < 0) {
-      notifications.push({
-        id: `tagihan-error-${t.id}`,
-        type: 'error',
-        title: 'Tagihan Terlambat',
-        message: `Tagihan ${t.nama} sudah lewat jatuh tempo!`,
-        link: '/tagihan'
-      });
-    } else if (diffDays <= 3) {
-      notifications.push({
-        id: `tagihan-warning-${t.id}`,
-        type: 'warning',
-        title: 'Tagihan Segera Jatuh Tempo',
-        message: `Tagihan ${t.nama} jatuh tempo ${diffDays === 0 ? 'hari ini' : `dalam ${diffDays} hari`}.`,
-        link: '/tagihan'
-      });
+    for (const t of rows) {
+      if (t.isBerulang === false && t.tagihanBulanId === null) continue;
+      if (t.status === 'lunas') continue;
+
+      const dueDay = clampDay(tahun, bulan, t.tanggalJatuhTempo);
+      const diffDays = diffCalendarDays({ year: tahun, month: bulan, day: dueDay }, wibNow);
+
+      if (includeOverdue && diffDays < 0) {
+        notifications.push({
+          id: `tagihan-error-${t.id}-${bulan}-${tahun}`,
+          type: 'error',
+          title: 'Tagihan Terlambat',
+          message: `Tagihan ${t.nama} sudah lewat jatuh tempo ${Math.abs(diffDays)} hari!`,
+          link: '/tagihan',
+        });
+      } else if (diffDays >= 0 && diffDays <= 3) {
+        notifications.push({
+          id: `tagihan-warning-${t.id}-${bulan}-${tahun}`,
+          type: 'warning',
+          title: 'Tagihan Segera Jatuh Tempo',
+          message: `Tagihan ${t.nama} jatuh tempo ${diffDays === 0 ? 'hari ini' : `dalam ${diffDays} hari`}.`,
+          link: '/tagihan',
+        });
+      }
     }
+  };
+
+  await checkTagihanForMonth(wibNow.month, wibNow.year, true);
+
+  // Also alert for next calendar month bills due in <= 3 days at end-of-month boundary
+  const nextMonth = wibNow.month === 12 ? 1 : wibNow.month + 1;
+  const nextYear = wibNow.month === 12 ? wibNow.year + 1 : wibNow.year;
+  if (wibNow.day >= 27) {
+    await ensureTagihanBulanForMonth(userId, nextMonth, nextYear);
+    await checkTagihanForMonth(nextMonth, nextYear, false);
   }
 
   // 2. Budget Alerts
-  await autoCopyPreviousBudget(userId, targetBulan, targetTahun);
+  await autoCopyPreviousBudget(userId, cycle.bulan, cycle.tahun);
 
   const budgetList = await db
     .select({
       id: budget.id,
       kategori: budget.kategori,
       nominal: budget.nominal,
-      terpakai: getSpendingSubquery(userId, startDate, endDate),
+      terpakai: getSpendingSubquery(userId, cycle.start, cycle.end),
     })
     .from(budget)
     .where(
       and(
         eq(budget.userId, userId),
-        eq(budget.bulan, targetBulan),
-        eq(budget.tahun, targetTahun)
+        eq(budget.bulan, cycle.bulan),
+        eq(budget.tahun, cycle.tahun)
       )
     );
 
@@ -138,7 +112,7 @@ export const getDynamicNotifications = async (userId: string): Promise<Notificat
           type: 'error',
           title: 'Budget Melebihi Batas',
           message: `Pengeluaran ${b.kategori} melebihi budget (${Math.round(persen)}%).`,
-          link: '/budget'
+          link: '/budget',
         });
       } else if (persen >= 80) {
         notifications.push({
@@ -146,7 +120,7 @@ export const getDynamicNotifications = async (userId: string): Promise<Notificat
           type: 'warning',
           title: 'Budget Hampir Habis',
           message: `Pengeluaran ${b.kategori} sudah mencapai ${Math.round(persen)}%.`,
-          link: '/budget'
+          link: '/budget',
         });
       }
     }

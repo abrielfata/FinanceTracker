@@ -1,7 +1,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { KATEGORI_LIST } from '../../utils/helpers';
+import { KATEGORI_PENGELUARAN, MAX_NOMINAL } from '../../utils/helpers';
 import AnimatedCheckbox from '../ui/AnimatedCheckbox';
 import CurrencyInput from '../ui/CurrencyInput';
 
@@ -9,7 +9,8 @@ const tagihanSchema = z.object({
   nama: z.string().min(1, 'Nama tagihan wajib diisi'),
   nominal: z
     .number({ message: 'Nominal perkiraan wajib diisi' })
-    .positive('Nominal harus lebih dari 0'),
+    .positive('Nominal harus lebih dari 0')
+    .max(MAX_NOMINAL, 'Nominal melebihi batas maksimum'),
   tanggalJatuhTempo: z.number().min(1, 'Minimal tanggal 1').max(31, 'Maksimal tanggal 31'),
   kategori: z.string().min(1, 'Kategori wajib diisi'),
   catatan: z.string().optional(),
@@ -113,7 +114,7 @@ export default function TagihanForm({ initialData, onSubmit, isLoading, onCancel
             id="kategori"
             className="block w-full px-4 py-3 border border-outline-variant rounded-xl shadow-sm focus:outline-none focus:ring-primary focus:border-primary text-body-md bg-white transition-colors appearance-none cursor-pointer"
           >
-            {KATEGORI_LIST.map((k) => (
+            {KATEGORI_PENGELUARAN.map((k) => (
               <option key={k} value={k}>{k}</option>
             ))}
           </select>

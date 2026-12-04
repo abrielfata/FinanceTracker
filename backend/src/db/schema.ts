@@ -24,20 +24,24 @@ export const users = pgTable('users', {
 });
 
 // ─── Tagihan (Template tagihan rutin) ────────────────────────────────────────
-export const tagihan = pgTable('tagihan', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  nama: text('nama').notNull(),
-  nominal: bigint('nominal', { mode: 'number' }).notNull(),
-  tanggalJatuhTempo: integer('tanggal_jatuh_tempo').notNull(), // 1-31
-  kategori: text('kategori').notNull().default('Lainnya'),
-  catatan: text('catatan'),
-  isBerulang: boolean('is_berulang').default(true),
-  deletedAt: timestamp('deleted_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
-});
+export const tagihan = pgTable(
+  'tagihan',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    nama: text('nama').notNull(),
+    nominal: bigint('nominal', { mode: 'number' }).notNull(),
+    tanggalJatuhTempo: integer('tanggal_jatuh_tempo').notNull(), // 1-31
+    kategori: text('kategori').notNull().default('Lainnya'),
+    catatan: text('catatan'),
+    isBerulang: boolean('is_berulang').default(true),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  },
+  (t) => [index('tagihan_user_idx').on(t.userId)]
+);
 
 // ─── Tagihan Bulan (Status per bulan) ────────────────────────────────────────
 export const tagihanBulan = pgTable(
@@ -56,7 +60,10 @@ export const tagihanBulan = pgTable(
     tanggalBayar: timestamp('tanggal_bayar', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   },
-  (t) => [unique().on(t.tagihanId, t.bulan, t.tahun)]
+  (t) => [
+    unique().on(t.tagihanId, t.bulan, t.tahun),
+    index('tagihan_bulan_user_period_idx').on(t.userId, t.bulan, t.tahun),
+  ]
 );
 
 // ─── Transaksi ────────────────────────────────────────────────────────────────
@@ -75,7 +82,10 @@ export const transaksi = pgTable('transaksi', {
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 },
-(t) => [index('user_tanggal_idx').on(t.userId, t.tanggal)]
+(t) => [
+  index('user_tanggal_idx').on(t.userId, t.tanggal),
+  index('transaksi_tagihan_bulan_idx').on(t.tagihanBulanId),
+]
 );
 
 // ─── Budget ───────────────────────────────────────────────────────────────────
@@ -97,22 +107,26 @@ export const budget = pgTable(
 );
 
 // ─── Saving Goals (Target Tabungan) ───────────────────────────────────────────
-export const savingGoals = pgTable('saving_goals', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  nama: text('nama').notNull(),
-  targetNominal: bigint('target_nominal', { mode: 'number' }).notNull(),
-  terkumpulNominal: bigint('terkumpul_nominal', { mode: 'number' }).notNull().default(0),
-  targetBulan: text('target_bulan'), // Format: 'YYYY-MM'
-  kategori: text('kategori').notNull().default('Tabungan'), // 'Darurat' | 'Liburan' | 'Kendaraan' | 'Gadget' | 'Investasi' | 'Lainnya'
-  warna: text('warna').notNull().default('#2B6CB0'),
-  ikon: text('ikon').notNull().default('savings'),
-  catatan: text('catatan'),
-  isCompleted: boolean('is_completed').default(false),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
-});
+export const savingGoals = pgTable(
+  'saving_goals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    nama: text('nama').notNull(),
+    targetNominal: bigint('target_nominal', { mode: 'number' }).notNull(),
+    terkumpulNominal: bigint('terkumpul_nominal', { mode: 'number' }).notNull().default(0),
+    targetBulan: text('target_bulan'), // Format: 'YYYY-MM'
+    kategori: text('kategori').notNull().default('Tabungan'), // 'Darurat' | 'Liburan' | 'Kendaraan' | 'Gadget' | 'Investasi' | 'Lainnya'
+    warna: text('warna').notNull().default('#2B6CB0'),
+    ikon: text('ikon').notNull().default('savings'),
+    catatan: text('catatan'),
+    isCompleted: boolean('is_completed').default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  },
+  (t) => [index('saving_goals_user_idx').on(t.userId)]
+);
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export type User = typeof users.$inferSelect;

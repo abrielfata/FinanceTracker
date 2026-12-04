@@ -110,7 +110,7 @@ export default function Tagihan() {
     // Jika belum ada tagihanBulanId untuk bulan ini, kita belum punya API auto-create on demand dari frontend
     // Namun untuk MVP, asumsikan saat dibuat, bulan berjalan otomatis tergenerate.
     if (!t.tagihanBulanId) {
-      alert('Sistem belum menghasilkan riwayat bulan ini. Silakan kembali bulan depan atau buat ulang tagihan.');
+      toast.error('Data tagihan untuk bulan ini belum tersedia. Silakan muat ulang halaman.');
       return;
     }
 
@@ -185,15 +185,13 @@ export default function Tagihan() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
               {tagihanList.map((t) => {
-                const sisaHari = hariMenujuJatuhTempo(t.tanggalJatuhTempo);
+                const sisaHari = hariMenujuJatuhTempo(t.tanggalJatuhTempo, bulan, tahun);
                 const isLunas = t.statusBulanIni === 'lunas';
                 
                 let sisaStatus = <span className="text-primary-container bg-primary-fixed px-2 py-1 rounded-lg text-xs font-bold">{sisaHari} hari lagi</span>;
-                if (sisaHari === 0) sisaStatus = <span className="text-orange-700 bg-orange-100 px-2 py-1 rounded-lg text-xs font-bold">Hari ini!</span>;
-                if (sisaHari > 15) sisaStatus = <span className="text-on-surface-variant bg-surface-variant px-2 py-1 rounded-lg text-xs font-bold">{sisaHari} hari lagi</span>;
-                
-                // If past due this month and not paid (Assuming hariMenujuJatuhTempo wraps to next month if past due, wait, yes my helper does wrap it. 
-                // We'll just rely on the helper for simplicity).
+                if (sisaHari < 0) sisaStatus = <span className="text-error bg-error-container/60 px-2 py-1 rounded-lg text-xs font-bold">Terlambat {Math.abs(sisaHari)} hari</span>;
+                else if (sisaHari === 0) sisaStatus = <span className="text-orange-700 bg-orange-100 px-2 py-1 rounded-lg text-xs font-bold">Hari ini!</span>;
+                else if (sisaHari > 15) sisaStatus = <span className="text-on-surface-variant bg-surface-variant px-2 py-1 rounded-lg text-xs font-bold">{sisaHari} hari lagi</span>;
 
                 return (
                   <div 
@@ -277,7 +275,7 @@ export default function Tagihan() {
         onClose={() => setDeleteId(null)}
         onConfirm={handleDelete}
         title="Hapus Tagihan"
-        message="Yakin ingin menghapus tagihan ini? Seluruh riwayat pembayaran tagihan ini juga akan ikut terhapus secara permanen."
+        message="Yakin ingin menghapus pengingat tagihan ini? Riwayat transaksi pembayaran yang sudah tercatat akan tetap aman."
       />
     </>
   );

@@ -1,35 +1,53 @@
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 
+export const MAX_NOMINAL = 9_000_000_000_000_000;
+
+export const getDaysInMonth = (year: number, month: number): number =>
+  new Date(year, month, 0).getDate();
+
+export const clampDay = (year: number, month: number, day: number): number =>
+  Math.max(1, Math.min(day, getDaysInMonth(year, month)));
+
+export const formatDateParts = (year: number, month: number, day: number): string =>
+  `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+export const parseDateParts = (dateStr: string): { year: number; month: number; day: number } => {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return { year, month, day };
+};
+
+export const getTodayLocalString = (): string => {
+  const now = new Date();
+  return formatDateParts(now.getFullYear(), now.getMonth() + 1, now.getDate());
+};
+
 export const getSiklusDateRange = (siklusTgl: number = 26, referenceDate: Date = new Date()) => {
   const currentBulan = referenceDate.getMonth() + 1;
   const currentTahun = referenceDate.getFullYear();
   const today = referenceDate.getDate();
-  
-  if (siklusTgl === 1) {
-    const lastDay = new Date(currentTahun, currentBulan, 0).getDate();
+
+  if (siklusTgl <= 1) {
     return {
-      start: `${currentTahun}-${String(currentBulan).padStart(2, '0')}-01`,
-      end: `${currentTahun}-${String(currentBulan).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+      start: formatDateParts(currentTahun, currentBulan, 1),
+      end: formatDateParts(currentTahun, currentBulan, getDaysInMonth(currentTahun, currentBulan)),
     };
   }
+
+  const effectiveThreshold = clampDay(currentTahun, currentBulan, siklusTgl);
 
   let startYear = currentTahun;
   let startMonth = currentBulan;
   let endYear = currentTahun;
   let endMonth = currentBulan;
 
-  if (today >= siklusTgl) {
-    // Hari ini sudah mencapai/melewati tanggal gajian (misal: tgl 29 Sep, siklus 28)
-    // Berarti masuk siklus aktif bulan ini s.d. bulan depan (28 Sep - 27 Okt)
+  if (today >= effectiveThreshold) {
     endMonth = currentBulan + 1;
     if (endMonth > 12) {
       endMonth = 1;
       endYear += 1;
     }
   } else {
-    // Hari ini belum mencapai tanggal gajian (misal: tgl 15 Sep, siklus 28)
-    // Berarti masuk siklus aktif bulan lalu s.d. bulan ini (28 Ags - 27 Sep)
     startMonth = currentBulan - 1;
     if (startMonth === 0) {
       startMonth = 12;
@@ -37,11 +55,9 @@ export const getSiklusDateRange = (siklusTgl: number = 26, referenceDate: Date =
     }
   }
 
-  const endDay = siklusTgl - 1;
-
   return {
-    start: `${startYear}-${String(startMonth).padStart(2, '0')}-${String(siklusTgl).padStart(2, '0')}`,
-    end: `${endYear}-${String(endMonth).padStart(2, '0')}-${String(endDay).padStart(2, '0')}`
+    start: formatDateParts(startYear, startMonth, clampDay(startYear, startMonth, siklusTgl)),
+    end: formatDateParts(endYear, endMonth, clampDay(endYear, endMonth, siklusTgl - 1)),
   };
 };
 
@@ -50,11 +66,13 @@ export const getCurrentCycleBulanTahun = (siklusTgl: number = 26, referenceDate:
   const currentTahun = referenceDate.getFullYear();
   const today = referenceDate.getDate();
 
-  if (siklusTgl === 1) {
+  if (siklusTgl <= 1) {
     return { bulan: currentBulan, tahun: currentTahun };
   }
 
-  if (today >= siklusTgl) {
+  const effectiveThreshold = clampDay(currentTahun, currentBulan, siklusTgl);
+
+  if (today >= effectiveThreshold) {
     let bulan = currentBulan + 1;
     let tahun = currentTahun;
     if (bulan > 12) {
@@ -65,6 +83,15 @@ export const getCurrentCycleBulanTahun = (siklusTgl: number = 26, referenceDate:
   }
 
   return { bulan: currentBulan, tahun: currentTahun };
+};
+
+export const getCycleBulanTahunFromRange = (_startDate: string, endDate: string) => {
+  if (endDate && /^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+    const { year, month } = parseDateParts(endDate);
+    return { bulan: month, tahun: year };
+  }
+  const now = new Date();
+  return { bulan: now.getMonth() + 1, tahun: now.getFullYear() };
 };
 
 // Format number to Indonesian Rupiah
@@ -79,11 +106,13 @@ export const formatRupiah = (amount: number): string => {
 
 // Format compact rupiah (1.250.000 → Rp 1,25 Jt)
 export const formatRupiahCompact = (amount: number): string => {
-  if (amount >= 1_000_000) {
-    return `Rp ${(amount / 1_000_000).toFixed(2).replace('.', ',')} Jt`;
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? '-' : '';
+  if (abs >= 1_000_000) {
+    return `${sign}Rp ${(abs / 1_000_000).toFixed(2).replace('.', ',')} Jt`;
   }
-  if (amount >= 1_000) {
-    return `Rp ${(amount / 1_000).toFixed(0)} Rb`;
+  if (abs >= 1_000) {
+    return `${sign}Rp ${(abs / 1_000).toFixed(0)} Rb`;
   }
   return formatRupiah(amount);
 };
@@ -97,9 +126,16 @@ export const NAMA_BULAN = [
 export const formatBulanTahun = (bulan: number, tahun: number): string =>
   `${NAMA_BULAN[bulan - 1]} ${tahun}`;
 
-// Format date to DD Mon YYYY (1 Sep 2024)
+// Format date to DD Mon YYYY (1 Sep 2024) safely without UTC shift
 export const formatTanggal = (dateStr: string): string => {
-  const date = new Date(dateStr);
+  if (!dateStr) return '-';
+  let date: Date;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    const { year, month, day } = parseDateParts(dateStr);
+    date = new Date(year, month - 1, day);
+  } else {
+    date = new Date(dateStr);
+  }
   return date.toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'short',
@@ -107,15 +143,20 @@ export const formatTanggal = (dateStr: string): string => {
   });
 };
 
-// Get days until due date this month
-export const hariMenujuJatuhTempo = (tanggalJatuhTempo: number): number => {
+// Get calendar day difference to due date for a given month/year (negative = overdue, 0 = today)
+export const hariMenujuJatuhTempo = (
+  tanggalJatuhTempo: number,
+  targetBulan?: number,
+  targetTahun?: number
+): number => {
   const now = new Date();
-  const jatuhTempo = new Date(now.getFullYear(), now.getMonth(), tanggalJatuhTempo);
-  if (jatuhTempo < now) {
-    jatuhTempo.setMonth(jatuhTempo.getMonth() + 1);
-  }
-  const diff = jatuhTempo.getTime() - now.getTime();
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  const bulan = targetBulan ?? now.getMonth() + 1;
+  const tahun = targetTahun ?? now.getFullYear();
+  const dueDay = clampDay(tahun, bulan, tanggalJatuhTempo);
+
+  const dueUtc = Date.UTC(tahun, bulan - 1, dueDay);
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((dueUtc - todayUtc) / (1000 * 60 * 60 * 24));
 };
 
 // Budget status
@@ -140,12 +181,12 @@ export interface ExportData {
 
 export const exportToExcel = async (data: ExportData, filename: string) => {
   const workbook = new ExcelJS.Workbook();
-  
+
   // Header Style
   const headerStyle = {
     font: { bold: true, color: { argb: 'FFFFFFFF' } },
     fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F2937' } } as ExcelJS.Fill,
-    alignment: { vertical: 'middle', horizontal: 'center' } as Partial<ExcelJS.Alignment>
+    alignment: { vertical: 'middle', horizontal: 'center' } as Partial<ExcelJS.Alignment>,
   };
 
   // --- SHEET 1: TRANSAKSI ---
@@ -158,7 +199,7 @@ export const exportToExcel = async (data: ExportData, filename: string) => {
       { header: 'Jenis', key: 'jenis', width: 15 },
       { header: 'Nominal', key: 'nominal', width: 20 },
     ];
-    
+
     ws1.getRow(1).font = headerStyle.font;
     ws1.getRow(1).fill = headerStyle.fill;
     ws1.getRow(1).alignment = headerStyle.alignment;
@@ -169,7 +210,7 @@ export const exportToExcel = async (data: ExportData, filename: string) => {
         kategori: item.kategori,
         deskripsi: item.deskripsi || '-',
         jenis: item.jenis.toUpperCase(),
-        nominal: item.nominal
+        nominal: item.nominal,
       });
     });
 
@@ -183,29 +224,26 @@ export const exportToExcel = async (data: ExportData, filename: string) => {
       }
     });
 
-    // Calculate Totals
-    const totalPemasukan = data.transaksi.reduce((sum, item) => item.jenis === 'pemasukan' ? sum + Number(item.nominal) : sum, 0);
-    const totalPengeluaran = data.transaksi.reduce((sum, item) => item.jenis === 'pengeluaran' ? sum + Number(item.nominal) : sum, 0);
+    const totalPemasukan = data.transaksi.reduce((sum, item) => (item.jenis === 'pemasukan' ? sum + Number(item.nominal) : sum), 0);
+    const totalPengeluaran = data.transaksi.reduce((sum, item) => (item.jenis === 'pengeluaran' ? sum + Number(item.nominal) : sum), 0);
     const selisih = totalPemasukan - totalPengeluaran;
 
-    // Append Summary
-    ws1.addRow({}); // Empty row separator
+    ws1.addRow({});
     const summaryStart = ws1.rowCount + 1;
-    
+
     ws1.addRow({ deskripsi: 'TOTAL PEMASUKAN', nominal: totalPemasukan });
     ws1.addRow({ deskripsi: 'TOTAL PENGELUARAN', nominal: totalPengeluaran });
     ws1.addRow({ deskripsi: 'SELISIH BERSIH', nominal: selisih });
 
-    // Format Summary Rows
     [summaryStart, summaryStart + 1, summaryStart + 2].forEach((rowNum, i) => {
       const row = ws1.getRow(rowNum);
       const descCell = row.getCell('deskripsi');
       const nomCell = row.getCell('nominal');
-      
+
       descCell.font = { bold: true };
       descCell.alignment = { horizontal: 'right' };
       nomCell.numFmt = '"Rp"#,##0;[Red]\\-"Rp"#,##0';
-      
+
       if (i === 0) nomCell.font = { color: { argb: 'FF10B981' }, bold: true };
       if (i === 1) nomCell.font = { color: { argb: 'FFEF4444' }, bold: true };
       if (i === 2) nomCell.font = { color: { argb: selisih >= 0 ? 'FF10B981' : 'FFEF4444' }, bold: true };
@@ -222,7 +260,7 @@ export const exportToExcel = async (data: ExportData, filename: string) => {
       { header: 'Nominal', key: 'nominal', width: 20 },
       { header: 'Catatan', key: 'catatan', width: 40 },
     ];
-    
+
     ws2.getRow(1).font = headerStyle.font;
     ws2.getRow(1).fill = headerStyle.fill;
     ws2.getRow(1).alignment = headerStyle.alignment;
@@ -233,7 +271,7 @@ export const exportToExcel = async (data: ExportData, filename: string) => {
         kategori: item.kategori,
         tanggal: `Tgl ${item.tanggalJatuhTempo}`,
         nominal: item.nominal,
-        catatan: item.catatan || '-'
+        catatan: item.catatan || '-',
       });
     });
 
@@ -254,7 +292,7 @@ export const exportToExcel = async (data: ExportData, filename: string) => {
       { header: 'Kategori', key: 'kategori', width: 25 },
       { header: 'Nominal Budget', key: 'nominal', width: 20 },
     ];
-    
+
     ws3.getRow(1).font = headerStyle.font;
     ws3.getRow(1).fill = headerStyle.fill;
     ws3.getRow(1).alignment = headerStyle.alignment;
@@ -264,7 +302,7 @@ export const exportToExcel = async (data: ExportData, filename: string) => {
         tahun: item.tahun,
         bulan: item.bulan,
         kategori: item.kategori,
-        nominal: item.nominal
+        nominal: item.nominal,
       });
     });
 
@@ -276,7 +314,7 @@ export const exportToExcel = async (data: ExportData, filename: string) => {
       }
     });
   }
-  
+
   if (workbook.worksheets.length === 0) {
     workbook.addWorksheet('No Data');
   }
@@ -301,7 +339,7 @@ export const KATEGORI_CONFIG = [
   { name: 'Pendidikan & Skripsi', type: 'pengeluaran', icon: 'school', color: 'bg-indigo-100 text-indigo-600' },
   { name: 'Tagihan & Utilitas', type: 'pengeluaran', icon: 'receipt', color: 'bg-yellow-100 text-yellow-700' },
   { name: 'Tabungan & Sedekah', type: 'pengeluaran', icon: 'savings', color: 'bg-teal-100 text-teal-700' },
-  
+
   // Kategori Umum (Legacy Kompatibel)
   { name: 'Makan & Minum', type: 'pengeluaran', icon: 'flatware', color: 'bg-orange-100 text-orange-600' },
   { name: 'Transportasi', type: 'pengeluaran', icon: 'directions_car', color: 'bg-blue-100 text-blue-600' },
@@ -324,11 +362,12 @@ export const KATEGORI_CONFIG = [
   { name: 'Lainnya', type: 'lainnya', icon: 'category', color: 'bg-gray-100 text-gray-600' },
 ];
 
-export const KATEGORI_ICON = Object.fromEntries(KATEGORI_CONFIG.map(k => [k.name, k.icon])) as Record<string, string>;
-export const KATEGORI_COLOR = Object.fromEntries(KATEGORI_CONFIG.map(k => [k.name, k.color])) as Record<string, string>;
-export const KATEGORI_PENGELUARAN = KATEGORI_CONFIG.filter(k => k.type === 'pengeluaran').map(k => k.name);
-export const KATEGORI_PEMASUKAN = KATEGORI_CONFIG.filter(k => k.type === 'pemasukan').map(k => k.name);
-export const KATEGORI_LIST = Array.from(new Set(KATEGORI_CONFIG.map(k => k.name)));
+export const KATEGORI_ICON = Object.fromEntries(KATEGORI_CONFIG.map((k) => [k.name, k.icon])) as Record<string, string>;
+export const KATEGORI_COLOR = Object.fromEntries(KATEGORI_CONFIG.map((k) => [k.name, k.color])) as Record<string, string>;
+export const KATEGORI_PENGELUARAN = KATEGORI_CONFIG.filter((k) => k.type === 'pengeluaran' || k.type === 'lainnya').map((k) => k.name);
+export const KATEGORI_PEMASUKAN = KATEGORI_CONFIG.filter((k) => k.type === 'pemasukan' || k.type === 'lainnya').map((k) => k.name);
+export const KATEGORI_BUDGET = KATEGORI_PENGELUARAN;
+export const KATEGORI_LIST = Array.from(new Set(KATEGORI_CONFIG.map((k) => k.name)));
 
 export const getGreeting = (): string => {
   const hour = new Date().getHours();

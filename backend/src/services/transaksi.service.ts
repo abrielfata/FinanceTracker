@@ -1,21 +1,23 @@
 import { db } from '../db';
 import { transaksi, NewTransaksi } from '../db/schema';
-import { eq, and, sql, isNull, gte, lte } from 'drizzle-orm';
+import { eq, and, sql, isNull, gte, lte, or, ilike, asc, desc } from 'drizzle-orm';
 import { NotFoundError } from '../utils/errors';
 
-interface TransaksiFilters {
+export interface TransaksiFilters {
   startDate?: string;
   endDate?: string;
-  jenis?: string;
-  isBudgeted?: string;
-  page?: string;
-  limit?: string;
+  jenis?: 'pemasukan' | 'pengeluaran';
+  isBudgeted?: 'true' | 'false';
+  search?: string;
+  sort?: 'terbaru' | 'terlama' | 'terbesar' | 'terkecil';
+  page?: number;
+  limit?: number;
 }
 
 export const getTransaksiList = async (userId: string, filters: TransaksiFilters) => {
-  const { startDate, endDate, jenis, isBudgeted, page = '1', limit = '10' } = filters;
-  const pageNum = parseInt(page);
-  const limitNum = parseInt(limit);
+  const { startDate, endDate, jenis, isBudgeted, search, sort = 'terbaru', page = 1, limit = 10 } = filters;
+  const pageNum = Math.max(1, page);
+  const limitNum = Math.min(100, Math.max(1, limit));
   const offset = (pageNum - 1) * limitNum;
 
   const conditions = [
@@ -23,12 +25,14 @@ export const getTransaksiList = async (userId: string, filters: TransaksiFilters
     isNull(transaksi.deletedAt),
   ];
 
-  if (startDate && endDate) {
+  if (startDate) {
     conditions.push(gte(transaksi.tanggal, startDate));
+  }
+  if (endDate) {
     conditions.push(lte(transaksi.tanggal, endDate));
   }
 
-  if (jenis && (jenis === 'pemasukan' || jenis === 'pengeluaran')) {
+  if (jenis === 'pemasukan' || jenis === 'pengeluaran') {
     conditions.push(eq(transaksi.jenis, jenis));
   }
 
@@ -36,19 +40,40 @@ export const getTransaksiList = async (userId: string, filters: TransaksiFilters
     conditions.push(eq(transaksi.isBudgeted, isBudgeted === 'true'));
   }
 
+  if (search && search.trim()) {
+    const pattern = `%${search.trim()}%`;
+    conditions.push(or(ilike(transaksi.kategori, pattern), ilike(transaksi.deskripsi, pattern))!);
+  }
+
+  const orderByClauses = (() => {
+    switch (sort) {
+      case 'terlama':
+        return [asc(transaksi.tanggal), asc(transaksi.createdAt)];
+      case 'terbesar':
+        return [desc(transaksi.nominal), desc(transaksi.tanggal), desc(transaksi.createdAt)];
+      case 'terkecil':
+        return [asc(transaksi.nominal), desc(transaksi.tanggal), desc(transaksi.createdAt)];
+      case 'terbaru':
+      default:
+        return [desc(transaksi.tanggal), desc(transaksi.createdAt)];
+    }
+  })();
+
   const [rawDbData, countResult] = await Promise.all([
-    db.select()
+    db
+      .select()
       .from(transaksi)
       .where(and(...conditions))
-      .orderBy(sql`${transaksi.tanggal} DESC, ${transaksi.createdAt} DESC`)
+      .orderBy(...orderByClauses)
       .limit(limitNum)
       .offset(offset),
-    db.select({ count: sql<number>`COUNT(*)` })
+    db
+      .select({ count: sql<number>`COUNT(*)` })
       .from(transaksi)
       .where(and(...conditions)),
   ]);
 
-  const data = rawDbData.map(t => ({
+  const data = rawDbData.map((t) => ({
     ...t,
     nominal: Number(t.nominal),
   }));
@@ -70,9 +95,10 @@ export const createTransaksi = async (data: NewTransaksi) => {
 };
 
 export const updateTransaksi = async (userId: string, transaksiId: string, data: Partial<NewTransaksi>) => {
-  const [updatedTransaksi] = await db.update(transaksi)
+  const [updatedTransaksi] = await db
+    .update(transaksi)
     .set(data)
-    .where(and(eq(transaksi.id, transaksiId), eq(transaksi.userId, userId)))
+    .where(and(eq(transaksi.id, transaksiId), eq(transaksi.userId, userId), isNull(transaksi.deletedAt)))
     .returning();
 
   if (!updatedTransaksi) {
@@ -83,9 +109,10 @@ export const updateTransaksi = async (userId: string, transaksiId: string, data:
 };
 
 export const deleteTransaksi = async (userId: string, transaksiId: string) => {
-  const [deletedTransaksi] = await db.update(transaksi)
+  const [deletedTransaksi] = await db
+    .update(transaksi)
     .set({ deletedAt: new Date() })
-    .where(and(eq(transaksi.id, transaksiId), eq(transaksi.userId, userId)))
+    .where(and(eq(transaksi.id, transaksiId), eq(transaksi.userId, userId), isNull(transaksi.deletedAt)))
     .returning({ id: transaksi.id });
 
   if (!deletedTransaksi) {

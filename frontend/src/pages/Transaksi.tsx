@@ -39,6 +39,7 @@ export default function Transaksi() {
   const [jenisFilter, setJenisFilter] = useState<'semua' | 'pemasukan' | 'pengeluaran'>('semua');
   const [budgetFilter, setBudgetFilter] = useState<'semua' | 'true' | 'false'>('semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sortOrder, setSortOrder] = useState<SortOption>('terbaru');
   
   // Pagination State
@@ -56,9 +57,16 @@ export default function Transaksi() {
   const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
     setPage(1);
     fetchTransaksi(1, true);
-  }, [startDate, endDate, jenisFilter, budgetFilter]);
+  }, [startDate, endDate, jenisFilter, budgetFilter, debouncedSearch, sortOrder]);
 
   const fetchTransaksi = async (targetPage: number = 1, reset: boolean = false) => {
     if (reset) {
@@ -68,9 +76,10 @@ export default function Transaksi() {
     }
     
     try {
-      const params: any = { startDate, endDate, page: targetPage, limit: 15 };
+      const params: any = { startDate, endDate, page: targetPage, limit: 15, sort: sortOrder };
       if (jenisFilter !== 'semua') params.jenis = jenisFilter;
       if (budgetFilter !== 'semua') params.isBudgeted = budgetFilter;
+      if (debouncedSearch) params.search = debouncedSearch;
       
       const res = await api.get('/transaksi', { params });
       
@@ -114,8 +123,11 @@ export default function Transaksi() {
       // Set page to 1 and refetch
       setPage(1);
       fetchTransaksi(1, true);
+      window.dispatchEvent(new Event('fitrack:refresh-notifications'));
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Gagal menghapus transaksi');
+    } finally {
+      setDeleteId(null);
     }
   };
 
@@ -136,12 +148,18 @@ export default function Transaksi() {
 
       if (!isDateInRange) {
         const { start, end } = getSiklusDateRange(siklusTgl);
-        setStartDate(start);
-        setEndDate(end);
+        if (start !== startDate || end !== endDate) {
+          setStartDate(start);
+          setEndDate(end);
+        } else {
+          setPage(1);
+          fetchTransaksi(1, true);
+        }
       } else {
         setPage(1);
         fetchTransaksi(1, true);
       }
+      window.dispatchEvent(new Event('fitrack:refresh-notifications'));
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Gagal menyimpan transaksi');
     } finally {
@@ -162,30 +180,7 @@ export default function Transaksi() {
     }
   };
 
-  // Process data based on search and sort
-  const processedData = useMemo(() => {
-    let data = [...transaksiList];
-
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      data = data.filter(t => 
-        t.kategori.toLowerCase().includes(query) || 
-        (t.deskripsi && t.deskripsi.toLowerCase().includes(query))
-      );
-    }
-
-    data.sort((a, b) => {
-      switch (sortOrder) {
-        case 'terbaru': return new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime();
-        case 'terlama': return new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime();
-        case 'terbesar': return b.nominal - a.nominal;
-        case 'terkecil': return a.nominal - b.nominal;
-        default: return 0;
-      }
-    });
-
-    return data;
-  }, [transaksiList, searchQuery, sortOrder]);
+  const processedData = transaksiList;
 
   // Group by date for UI if sorting by date (terbaru/terlama)
   const isSortedByDate = sortOrder === 'terbaru' || sortOrder === 'terlama';
@@ -200,10 +195,8 @@ export default function Transaksi() {
   }, [processedData, isSortedByDate]);
 
   const groupKeys = isSortedByDate
-    ? Object.keys(groupedTransaksi).sort((a, b) => 
-        sortOrder === 'terbaru' 
-          ? new Date(b).getTime() - new Date(a).getTime()
-          : new Date(a).getTime() - new Date(b).getTime()
+    ? Object.keys(groupedTransaksi).sort((a, b) =>
+        sortOrder === 'terbaru' ? b.localeCompare(a) : a.localeCompare(b)
       )
     : ['Semua'];
 
@@ -234,7 +227,7 @@ export default function Transaksi() {
                 disabled={isExporting}
                 className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-3 bg-white border border-outline-variant rounded-xl text-body-sm font-bold text-on-surface hover:bg-surface-container-low transition-colors shadow-sm disabled:opacity-50"
               >
-                <span className="material-symbols-rounded text-[20px]">download</span>
+                <span className="material-symbols-outlined text-[20px]">download</span>
                 <span className="hidden sm:inline">{isExporting ? 'Mengekspor...' : 'Export'}</span>
               </button>
               <button

@@ -19,25 +19,47 @@ const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3001;
 
+// Build explicit CORS allowlist from FRONTEND_URL (supports comma-separated origins)
+const configuredOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+const allowedOrigins = new Set<string>(configuredOrigins);
+if (process.env.NODE_ENV !== 'production') {
+  allowedOrigins.add('http://localhost:5173');
+}
+
+// Allow Vercel previews ONLY when explicitly opted in or when FRONTEND_URL is not yet configured
+const allowVercelFallback =
+  process.env.ALLOW_VERCEL_PREVIEWS === 'true' ||
+  (process.env.NODE_ENV === 'production' && configuredOrigins.length === 0);
+
+if (process.env.NODE_ENV === 'production' && configuredOrigins.length === 0) {
+  console.warn('⚠️ FRONTEND_URL is not set; falling back to .vercel.app CORS check. Set FRONTEND_URL in production!');
+}
+
 // ─── Middleware ───────────────────────────────────────────────────────────────
 app.use(helmet());
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin) return callback(null, true);
-    
-    const allowedOrigins = [
-      process.env.FRONTEND_URL,
-      'http://localhost:5173'
-    ];
-    
-    if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
-      callback(null, true);
-    } else {
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+
+      const normalized = origin.replace(/\/$/, '');
+      if (allowedOrigins.has(normalized)) {
+        return callback(null, true);
+      }
+
+      if (allowVercelFallback && normalized.startsWith('https://') && normalized.endsWith('.vercel.app')) {
+        return callback(null, true);
+      }
+
       callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true,
-}));
+    },
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -60,8 +82,10 @@ app.use('/api/saving-goals', savingGoalsRoutes);
 app.use(errorHandler);
 
 // ─── Start ────────────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`✅ FiTrack API running on http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`✅ FiTrack API running on http://localhost:${PORT}`);
+  });
+}
 
 export default app;

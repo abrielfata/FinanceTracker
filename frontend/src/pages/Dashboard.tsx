@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import Header from '../components/layout/Header';
 import api from '../lib/axios';
-import { formatRupiah, getSiklusDateRange, getCurrentCycleBulanTahun, KATEGORI_ICON } from '../utils/helpers';
+import { formatRupiah, formatTanggal, getSiklusDateRange, getCycleBulanTahunFromRange, KATEGORI_ICON } from '../utils/helpers';
 import { Link } from 'react-router-dom';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
 import Skeleton from '../components/ui/Skeleton';
@@ -47,6 +47,7 @@ export default function Dashboard() {
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [trendData, setTrendData] = useState<TrendItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBalanceHidden, setIsBalanceHidden] = useState(() => {
     return localStorage.getItem('fitrack:hide-balance') === 'true';
   });
@@ -62,24 +63,24 @@ export default function Dashboard() {
 
   const fetchSummary = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
-      const { bulan, tahun } = getCurrentCycleBulanTahun(siklusTgl);
+      const { bulan, tahun } = getCycleBulanTahunFromRange(startDate, endDate);
       const [summaryRes, trendRes] = await Promise.all([
         api.get('/dashboard/summary', { params: { startDate, endDate, bulan, tahun } }),
         api.get('/dashboard/trend', { params: { startDate, endDate } })
       ]);
       setData(summaryRes.data);
       setTrendData(trendRes.data);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to fetch dashboard summary', error);
+      setErrorMsg(error.response?.data?.message || 'Gagal memuat data dashboard. Server mungkin sedang bangun, silakan coba lagi.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Removed handleMonthChange since DateRangeFilter handles changes directly
-
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
       <>
         <Header title="Dashboard keuangan" />
@@ -100,6 +101,32 @@ export default function Dashboard() {
            <div>
              <Skeleton className="w-full h-[400px] rounded-3xl" />
            </div>
+        </main>
+      </>
+    );
+  }
+
+  if (errorMsg || !data) {
+    return (
+      <>
+        <Header title="Dashboard keuangan" />
+        <main className="px-4 sm:px-6 md:px-xl pt-lg max-w-[1280px] mx-auto w-full min-w-0">
+          <div className="bg-surface-container-lowest rounded-3xl p-8 border border-premium-border shadow-premium text-center flex flex-col items-center justify-center min-h-[320px]">
+            <div className="w-14 h-14 rounded-full bg-error-container/40 text-error flex items-center justify-center mb-4">
+              <span className="material-symbols-outlined text-3xl">cloud_off</span>
+            </div>
+            <h3 className="font-headline text-headline-md text-on-surface mb-2">Gagal Memuat Dashboard</h3>
+            <p className="text-body-sm text-on-surface-variant max-w-md mb-6">
+              {errorMsg || 'Terjadi kendala saat mengambil data keuangan Anda.'}
+            </p>
+            <button
+              onClick={fetchSummary}
+              className="px-6 py-3 rounded-xl bg-premium-charcoal text-white font-bold text-body-sm hover:bg-premium-charcoal/90 transition-colors flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px]">refresh</span>
+              Coba Lagi
+            </button>
+          </div>
         </main>
       </>
     );
@@ -183,7 +210,7 @@ export default function Dashboard() {
                     Total Saldo Aktif
                   </h2>
                   <p className="font-mono text-xs text-white/70 tracking-wider">
-                    {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())}
+                    {formatTanggal(startDate)} – {formatTanggal(endDate)}
                   </p>
                 </div>
               </div>
