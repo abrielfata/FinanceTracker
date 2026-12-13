@@ -20,7 +20,7 @@ const SavingGoals = lazy(() => import('./pages/SavingGoals'));
 
 function PageLoader() {
   return (
-    <div className="px-4 sm:px-6 md:px-xl pt-lg max-w-[1280px] mx-auto w-full min-w-0 animate-fade-in">
+    <div className="px-4 sm:px-6 md:px-[44px] pt-lg max-w-[1500px] mx-auto w-full min-w-0 animate-fade-in">
       <div className="flex flex-col sm:flex-row justify-between mb-lg gap-4">
         <div className="skeleton-shimmer w-52 h-11 rounded-xl" />
         <div className="skeleton-shimmer w-40 h-11 rounded-xl" />
@@ -37,6 +37,26 @@ function AppLayoutWrapper() {
   return (
     <AppLayout>
       <Outlet />
+    </AppLayout>
+  );
+}
+
+function DashboardEntry() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  if (import.meta.env.DEV && !isAuthenticated) {
+    return <Navigate to="/design-preview" replace />;
+  }
+
+  return <ProtectedRoute />;
+}
+
+function DashboardDesignPreview() {
+  if (!import.meta.env.DEV) return <Navigate to="/login" replace />;
+
+  return (
+    <AppLayout preview>
+      <Dashboard preview previewName="Ari Pratama" />
     </AppLayout>
   );
 }
@@ -115,7 +135,8 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          <Route element={<ProtectedRoute />}>
+          <Route path="/design-preview" element={<DashboardDesignPreview />} />
+          <Route element={<DashboardEntry />}>
             <Route element={<AppLayoutWrapper />}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/transaksi" element={<Transaksi />} />
