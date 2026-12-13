@@ -49,6 +49,14 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
   const isBudgeted = watch('isBudgeted');
   const selectedKategori = watch('kategori');
 
+  const baseCategories = jenis === 'pemasukan' ? KATEGORI_PEMASUKAN : KATEGORI_PENGELUARAN;
+  const categoryOptions =
+    initialData?.kategori &&
+    initialData?.jenis === jenis &&
+    !baseCategories.includes(initialData.kategori)
+      ? [...baseCategories, initialData.kategori]
+      : baseCategories;
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* Jenis Switcher */}
@@ -111,7 +119,7 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
           className="block w-full px-4 py-3 border border-outline-variant rounded-xl shadow-sm focus:outline-none focus:ring-primary focus:border-primary text-body-md bg-white transition-colors appearance-none cursor-pointer"
         >
           <option value="" disabled>Pilih Kategori</option>
-          {(jenis === 'pemasukan' ? KATEGORI_PEMASUKAN : KATEGORI_PENGELUARAN).map((k) => (
+          {categoryOptions.map((k) => (
             <option key={k} value={k}>{k}</option>
           ))}
         </select>
