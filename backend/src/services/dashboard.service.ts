@@ -1,6 +1,6 @@
 import { db } from '../db';
 import { transaksi, tagihan, tagihanBulan, budget, users, savingGoals } from '../db/schema';
-import { eq, and, sql, isNull, gte, lte, or, ne, desc } from 'drizzle-orm';
+import { eq, and, sql, isNull, gte, lte, or, ne, desc, asc } from 'drizzle-orm';
 import { getSpendingSubquery, autoCopyPreviousBudget } from './budget.service';
 import { ensureTagihanBulanForMonth } from './tagihan.service';
 import {
@@ -39,6 +39,7 @@ export const getDashboardSummary = async (
     rawTagihanTerdekat,
     rawBudgetSummary,
     [summaryKumulatifLalu],
+    rawSavingGoals,
   ] = await Promise.all([
     // 1. Total pemasukan & pengeluaran siklus ini
     db
@@ -132,6 +133,23 @@ export const getDashboardSummary = async (
           lte(transaksi.tanggal, endDateLalu)
         )
       ),
+
+    // 5. Ringkasan Target Tabungan
+    db
+      .select({
+        id: savingGoals.id,
+        nama: savingGoals.nama,
+        targetNominal: savingGoals.targetNominal,
+        terkumpulNominal: savingGoals.terkumpulNominal,
+        targetBulan: savingGoals.targetBulan,
+        kategori: savingGoals.kategori,
+        warna: savingGoals.warna,
+        ikon: savingGoals.ikon,
+        isCompleted: savingGoals.isCompleted,
+      })
+      .from(savingGoals)
+      .where(eq(savingGoals.userId, userId))
+      .orderBy(asc(savingGoals.isCompleted), desc(savingGoals.createdAt)),
   ]);
 
   const pemasukan = Number(summary?.pemasukan) || 0;
@@ -182,6 +200,21 @@ export const getDashboardSummary = async (
     terpakai: Number(b.terpakai) || 0,
   }));
 
+  const normalizedGoals = rawSavingGoals.map((g) => ({
+    ...g,
+    targetNominal: Number(g.targetNominal),
+    terkumpulNominal: Number(g.terkumpulNominal),
+    isCompleted: Boolean(g.isCompleted),
+  }));
+
+  const savingGoalsSummary = {
+    totalTerkumpul: normalizedGoals.reduce((sum, g) => sum + g.terkumpulNominal, 0),
+    totalTarget: normalizedGoals.reduce((sum, g) => sum + g.targetNominal, 0),
+    activeCount: normalizedGoals.filter((g) => !g.isCompleted).length,
+    completedCount: normalizedGoals.filter((g) => g.isCompleted).length,
+    topGoals: normalizedGoals.slice(0, 3),
+  };
+
   return {
     bulan: bulanNum,
     tahun: tahunNum,
@@ -194,6 +227,7 @@ export const getDashboardSummary = async (
     sisaSiklusLalu: saldoLalu,
     tagihanTerdekat,
     budgetSummary,
+    savingGoalsSummary,
   };
 };
 

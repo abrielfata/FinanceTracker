@@ -31,6 +31,16 @@ const depositSchema = z.object({
     .number({ message: 'Nominal setoran harus berupa angka' })
     .positive('Nominal setoran harus lebih besar dari 0')
     .max(9_000_000_000_000_000, 'Nominal melebihi batas maksimum'),
+  catatTransaksi: z.boolean().optional().default(false),
+  isBudgeted: z.boolean().optional().default(false),
+});
+
+const withdrawSchema = z.object({
+  nominal: z.coerce
+    .number({ message: 'Nominal penarikan harus berupa angka' })
+    .positive('Nominal penarikan harus lebih besar dari 0')
+    .max(9_000_000_000_000_000, 'Nominal melebihi batas maksimum'),
+  catatTransaksi: z.boolean().optional().default(false),
 });
 
 // GET /api/saving-goals
@@ -120,8 +130,35 @@ router.post('/:id/deposit', async (req: AuthRequest, res: Response, next: NextFu
   }
 
   try {
-    const goal = await SavingGoalService.addDeposit(req.user!.id, idParsed.data, parsed.data.nominal);
+    const goal = await SavingGoalService.addDeposit(req.user!.id, idParsed.data, parsed.data.nominal, {
+      catatTransaksi: parsed.data.catatTransaksi,
+      isBudgeted: parsed.data.isBudgeted,
+    });
     res.json({ message: 'Setoran tabungan berhasil dicatat', data: goal });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/saving-goals/:id/withdraw
+router.post('/:id/withdraw', async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  const idParsed = uuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) {
+    res.status(400).json({ message: idParsed.error.errors[0].message });
+    return;
+  }
+
+  const parsed = withdrawSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ message: parsed.error.errors[0].message });
+    return;
+  }
+
+  try {
+    const goal = await SavingGoalService.withdraw(req.user!.id, idParsed.data, parsed.data.nominal, {
+      catatTransaksi: parsed.data.catatTransaksi,
+    });
+    res.json({ message: 'Penarikan tabungan berhasil dicatat', data: goal });
   } catch (err) {
     next(err);
   }
