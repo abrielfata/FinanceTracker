@@ -1,7 +1,8 @@
 import { db } from '../db';
-import { savingGoals, type NewSavingGoal } from '../db/schema';
-import { eq, and, desc, sql } from 'drizzle-orm';
+import { savingGoals, transaksi, type NewSavingGoal } from '../db/schema';
+import { eq, and, desc, sql, gte } from 'drizzle-orm';
 import { NotFoundError, ValidationError } from '../utils/errors';
+import { getTodayWIBString } from '../utils/date';
 
 export class SavingGoalService {
   static async getAll(userId: string) {
@@ -91,7 +92,12 @@ export class SavingGoalService {
     return updated;
   }
 
-  static async addDeposit(userId: string, id: string, amount: number) {
+  static async addDeposit(
+    userId: string,
+    id: string,
+    amount: number,
+    options?: { catatTransaksi?: boolean; isBudgeted?: boolean }
+  ) {
     const safeAmount = Math.round(Number(amount));
     if (!Number.isFinite(safeAmount) || safeAmount <= 0) {
       throw new ValidationError('Nominal setoran harus lebih dari 0');
@@ -107,6 +113,66 @@ export class SavingGoalService {
       .returning();
 
     if (!updated) throw new NotFoundError('Target tabungan tidak ditemukan');
+
+    if (options?.catatTransaksi) {
+      await db.insert(transaksi).values({
+        userId,
+        jenis: 'pengeluaran',
+        nominal: safeAmount,
+        kategori: 'Tabungan',
+        deskripsi: `Setor Tabungan: ${updated.nama}`,
+        tanggal: getTodayWIBString(),
+        isBudgeted: options.isBudgeted ?? false,
+      });
+    }
+
+    return updated;
+  }
+
+  static async withdraw(
+    userId: string,
+    id: string,
+    amount: number,
+    options?: { catatTransaksi?: boolean }
+  ) {
+    const safeAmount = Math.round(Number(amount));
+    if (!Number.isFinite(safeAmount) || safeAmount <= 0) {
+      throw new ValidationError('Nominal penarikan harus lebih dari 0');
+    }
+
+    const [updated] = await db
+      .update(savingGoals)
+      .set({
+        terkumpulNominal: sql`${savingGoals.terkumpulNominal} - CAST(${safeAmount} AS BIGINT)`,
+        isCompleted: sql`(${savingGoals.terkumpulNominal} - CAST(${safeAmount} AS BIGINT)) >= ${savingGoals.targetNominal}`,
+      })
+      .where(
+        and(
+          eq(savingGoals.id, id),
+          eq(savingGoals.userId, userId),
+          gte(savingGoals.terkumpulNominal, safeAmount)
+        )
+      )
+      .returning();
+
+    if (!updated) {
+      // Distinguish between missing goal vs insufficient balance
+      await this.getById(userId, id);
+      throw new ValidationError('Nominal penarikan melebihi saldo tabungan yang terkumpul');
+    }
+
+    if (options?.catatTransaksi) {
+      await db.insert(transaksi).values({
+        userId,
+        jenis: 'pemasukan',
+        nominal: safeAmount,
+        kategori: 'Lainnya',
+        deskripsi: `Tarik Tabungan: ${updated.nama}`,
+        tanggal: getTodayWIBString(),
+        isBudgeted: false,
+      });
+    }
+
     return updated;
   }
 

@@ -1,12 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Header from '../components/layout/Header';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import api from '../lib/axios';
-import { formatRupiah, MAX_NOMINAL, NAMA_BULAN } from '../utils/helpers';
+import { formatRupiah, formatRupiahCompact, MAX_NOMINAL, NAMA_BULAN } from '../utils/helpers';
 import toast from 'react-hot-toast';
 import CurrencyInput from '../components/ui/CurrencyInput';
 import Skeleton from '../components/ui/Skeleton';
+import AnimatedCheckbox from '../components/ui/AnimatedCheckbox';
 
 interface SavingGoal {
   id: string;
@@ -20,6 +21,11 @@ interface SavingGoal {
   catatan?: string;
   isCompleted: boolean;
 }
+
+type FilterTab = 'semua' | 'berjalan' | 'tercapai';
+type TxMode = 'deposit' | 'withdraw';
+
+const SYNC_TX_STORAGE_KEY = 'fitrack:saving-sync-tx';
 
 const CATEGORY_COLORS: Record<string, string> = {
   Tabungan: '#2B6CB0',
@@ -41,9 +47,30 @@ const CATEGORY_ICONS: Record<string, string> = {
   Lainnya: 'star',
 };
 
+const getMonthlyPlan = (goal: SavingGoal) => {
+  if (!goal.targetBulan || !/^\d{4}-\d{2}$/.test(goal.targetBulan)) return null;
+  const remaining = Math.max(0, goal.targetNominal - goal.terkumpulNominal);
+  if (remaining <= 0) return null;
+
+  const [tY, tM] = goal.targetBulan.split('-').map(Number);
+  const now = new Date();
+  const cY = now.getFullYear();
+  const cM = now.getMonth() + 1;
+  const monthsDiff = (tY - cY) * 12 + (tM - cM);
+
+  if (monthsDiff < 0) {
+    return { status: 'overdue' as const, perMonth: remaining, monthsLeft: 0 };
+  }
+
+  const monthsLeft = monthsDiff + 1;
+  const perMonth = Math.ceil(remaining / monthsLeft);
+  return { status: 'ontrack' as const, perMonth, monthsLeft };
+};
+
 export default function SavingGoals() {
   const [goals, setGoals] = useState<SavingGoal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [filterTab, setFilterTab] = useState<FilterTab>('semua');
 
   // Modal State Form
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -56,11 +83,20 @@ export default function SavingGoals() {
   const [kategori, setKategori] = useState('Tabungan');
   const [catatan, setCatatan] = useState('');
 
-  // Modal State Deposit
-  const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
-  const [isDepositing, setIsDepositing] = useState(false);
-  const [depositGoal, setDepositGoal] = useState<SavingGoal | null>(null);
-  const [depositNominal, setDepositNominal] = useState('');
+  // Modal State Deposit / Withdraw
+  const [isTxModalOpen, setIsTxModalOpen] = useState(false);
+  const [txMode, setTxMode] = useState<TxMode>('deposit');
+  const [isProcessingTx, setIsProcessingTx] = useState(false);
+  const [activeGoal, setActiveGoal] = useState<SavingGoal | null>(null);
+  const [txNominal, setTxNominal] = useState('');
+  const [catatTransaksi, setCatatTransaksi] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SYNC_TX_STORAGE_KEY);
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
 
   // Confirm Delete
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -111,7 +147,7 @@ export default function SavingGoals() {
     if (!target || target <= 0) return toast.error('Target nominal harus valid');
     if (target > MAX_NOMINAL) return toast.error('Target nominal melebihi batas maksimum');
     const initialSaved = Number(terkumpulNominal) || 0;
-    if (initialSaved > MAX_NOMINAL) return toast.error('Saldo awal melebihi batas maksimum');
+    if (initialSaved > MAX_NOMINAL) return toast.error('Nominal terkumpul melebihi batas maksimum');
 
     const payload = {
       nama: nama.trim(),
@@ -142,30 +178,70 @@ export default function SavingGoals() {
     }
   };
 
-  const handleOpenDeposit = (goal: SavingGoal) => {
-    setDepositGoal(goal);
-    setDepositNominal('');
-    setIsDepositModalOpen(true);
+  const handleOpenTx = (goal: SavingGoal, mode: TxMode) => {
+    setActiveGoal(goal);
+    setTxMode(mode);
+    setTxNominal('');
+    setIsTxModalOpen(true);
   };
 
-  const handleDepositSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isDepositing) return;
-    const amount = Number(depositNominal);
-    if (!amount || amount <= 0) return toast.error('Nominal setoran harus valid');
-    if (amount > MAX_NOMINAL) return toast.error('Nominal setoran melebihi batas maksimum');
-    if (!depositGoal) return;
-
-    setIsDepositing(true);
+  const handleToggleSyncTx = (checked: boolean) => {
+    setCatatTransaksi(checked);
     try {
-      await api.post(`/saving-goals/${depositGoal.id}/deposit`, { nominal: amount });
-      toast.success(`Setoran sebesar ${formatRupiah(amount)} berhasil ditambahkan! 🎉`);
-      setIsDepositModalOpen(false);
+      localStorage.setItem(SYNC_TX_STORAGE_KEY, String(checked));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleTxSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isProcessingTx || !activeGoal) return;
+
+    const amount = Number(txNominal);
+    if (!amount || amount <= 0) {
+      return toast.error(txMode === 'deposit' ? 'Nominal setoran harus valid' : 'Nominal penarikan harus valid');
+    }
+    if (amount > MAX_NOMINAL) {
+      return toast.error('Nominal melebihi batas maksimum');
+    }
+    if (txMode === 'withdraw' && amount > activeGoal.terkumpulNominal) {
+      return toast.error('Nominal penarikan melebihi dana yang terkumpul');
+    }
+
+    setIsProcessingTx(true);
+    try {
+      if (txMode === 'deposit') {
+        await api.post(`/saving-goals/${activeGoal.id}/deposit`, {
+          nominal: amount,
+          catatTransaksi,
+          isBudgeted: false,
+        });
+        toast.success(
+          catatTransaksi
+            ? `Setoran ${formatRupiah(amount)} ditambahkan & tercatat di transaksi!`
+            : `Setoran sebesar ${formatRupiah(amount)} berhasil ditambahkan! 🎉`
+        );
+      } else {
+        await api.post(`/saving-goals/${activeGoal.id}/withdraw`, {
+          nominal: amount,
+          catatTransaksi,
+        });
+        toast.success(
+          catatTransaksi
+            ? `Penarikan ${formatRupiah(amount)} dicatat & masuk ke Saldo Aktif!`
+            : `Penarikan sebesar ${formatRupiah(amount)} berhasil dicatat`
+        );
+      }
+      setIsTxModalOpen(false);
       fetchGoals();
+      if (catatTransaksi) {
+        window.dispatchEvent(new Event('fitrack:refresh-notifications'));
+      }
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Gagal menambahkan setoran');
+      toast.error(err.response?.data?.message || 'Gagal memproses transaksi tabungan');
     } finally {
-      setIsDepositing(false);
+      setIsProcessingTx(false);
     }
   };
 
@@ -185,6 +261,49 @@ export default function SavingGoals() {
   const totalTarget = goals.reduce((acc, g) => acc + g.targetNominal, 0);
   const totalTerkumpul = goals.reduce((acc, g) => acc + g.terkumpulNominal, 0);
   const overallPercentage = totalTarget > 0 ? Math.min(100, Math.round((totalTerkumpul / totalTarget) * 100)) : 0;
+
+  const activeCount = useMemo(() => goals.filter((g) => g.terkumpulNominal < g.targetNominal).length, [goals]);
+  const completedCount = useMemo(() => goals.filter((g) => g.terkumpulNominal >= g.targetNominal).length, [goals]);
+
+  const filteredGoals = useMemo(() => {
+    if (filterTab === 'berjalan') return goals.filter((g) => g.terkumpulNominal < g.targetNominal);
+    if (filterTab === 'tercapai') return goals.filter((g) => g.terkumpulNominal >= g.targetNominal);
+    return goals;
+  }, [goals, filterTab]);
+
+  // Quick-amount options for active modal goal
+  const quickAmounts = useMemo(() => {
+    if (!activeGoal) return [];
+    const remaining = Math.max(0, activeGoal.targetNominal - activeGoal.terkumpulNominal);
+
+    if (txMode === 'deposit') {
+      const plan = getMonthlyPlan(activeGoal);
+      const list: Array<{ label: string; value: number }> = [
+        { label: 'Rp 50 Rb', value: 50_000 },
+        { label: 'Rp 100 Rb', value: 100_000 },
+        { label: 'Rp 500 Rb', value: 500_000 },
+      ];
+      if (plan?.status === 'ontrack' && plan.perMonth > 0 && plan.perMonth !== 50_000 && plan.perMonth !== 100_000 && plan.perMonth !== 500_000) {
+        list.push({ label: `Saran (${formatRupiahCompact(plan.perMonth)})`, value: plan.perMonth });
+      }
+      if (remaining > 0) {
+        list.push({ label: `Lunasi Sisa (${formatRupiahCompact(remaining)})`, value: remaining });
+      }
+      return list;
+    }
+
+    const saved = activeGoal.terkumpulNominal;
+    if (saved <= 0) return [];
+    const list: Array<{ label: string; value: number }> = [];
+    if (saved >= 50_000) list.push({ label: 'Rp 50 Rb', value: 50_000 });
+    if (saved >= 100_000) list.push({ label: 'Rp 100 Rb', value: 100_000 });
+    const half = Math.floor(saved / 2);
+    if (half > 0 && half !== 50_000 && half !== 100_000) {
+      list.push({ label: `50% (${formatRupiahCompact(half)})`, value: half });
+    }
+    list.push({ label: `Tarik Semua (${formatRupiahCompact(saved)})`, value: saved });
+    return list;
+  }, [activeGoal, txMode]);
 
   return (
     <>
@@ -228,6 +347,39 @@ export default function SavingGoals() {
           </button>
         </div>
 
+        {/* Filter Tabs */}
+        {!isLoading && goals.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {[
+              { id: 'semua' as FilterTab, label: 'Semua', count: goals.length },
+              { id: 'berjalan' as FilterTab, label: 'Berjalan', count: activeCount },
+              { id: 'tercapai' as FilterTab, label: 'Tercapai', count: completedCount },
+            ].map((tab) => {
+              const isActive = filterTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setFilterTab(tab.id)}
+                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 border ${
+                    isActive
+                      ? 'bg-premium-charcoal text-white border-premium-charcoal shadow-sm'
+                      : 'bg-surface-container-lowest text-on-surface-variant border-premium-border hover:bg-surface-container-low'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-surface-container text-on-surface-variant'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* List Saving Goals Grid */}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -252,11 +404,20 @@ export default function SavingGoals() {
               Buat Target Pertama
             </button>
           </div>
+        ) : filteredGoals.length === 0 ? (
+          <div className="text-center py-12 bg-surface-container-lowest rounded-3xl border border-premium-border p-8">
+            <p className="text-sm font-medium text-on-surface-variant">
+              {filterTab === 'tercapai'
+                ? 'Belum ada target tabungan yang tercapai. Terus semangat menabung!'
+                : 'Semua target tabunganmu sudah tercapai! 🎉'}
+            </p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {goals.map((goal) => {
+            {filteredGoals.map((goal) => {
               const percent = Math.min(100, Math.round((goal.terkumpulNominal / goal.targetNominal) * 100));
               const isDone = percent >= 100;
+              const monthlyPlan = getMonthlyPlan(goal);
 
               return (
                 <div
@@ -274,7 +435,7 @@ export default function SavingGoals() {
                   <div>
                     {/* Header Card */}
                     <div className="flex items-start justify-between gap-3 mb-4">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
                           className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0"
                           style={{ backgroundColor: goal.warna || '#2B6CB0' }}
@@ -283,18 +444,18 @@ export default function SavingGoals() {
                             {goal.ikon || 'savings'}
                           </span>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-md">
                             {goal.kategori}
                           </span>
-                          <h3 className="font-headline font-bold text-on-surface text-base mt-0.5 leading-snug">
+                          <h3 className="font-headline font-bold text-on-surface text-base mt-0.5 leading-snug truncate">
                             {goal.nama}
                           </h3>
                         </div>
                       </div>
 
                       {/* Action Menu */}
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => handleOpenEdit(goal)}
                           className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors"
@@ -343,11 +504,24 @@ export default function SavingGoals() {
                       </div>
                     </div>
 
+                    {/* Target Month & Recommendation Pill */}
                     {goal.targetBulan && /^\d{4}-\d{2}$/.test(goal.targetBulan) && (
-                      <p className="text-xs text-on-surface-variant flex items-center gap-1 mb-2">
-                        <span className="material-symbols-outlined text-[14px]">event</span>
-                        Target: {NAMA_BULAN[Number(goal.targetBulan.split('-')[1]) - 1]} {goal.targetBulan.split('-')[0]}
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <p className="text-xs text-on-surface-variant flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">event</span>
+                          {NAMA_BULAN[Number(goal.targetBulan.split('-')[1]) - 1]} {goal.targetBulan.split('-')[0]}
+                        </p>
+                        {monthlyPlan?.status === 'ontrack' && (
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Saran: {formatRupiahCompact(monthlyPlan.perMonth)}/bln ({monthlyPlan.monthsLeft} bln)
+                          </span>
+                        )}
+                        {monthlyPlan?.status === 'overdue' && (
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-error-container/40 text-error border border-error/20">
+                            Target waktu terlewat
+                          </span>
+                        )}
+                      </div>
                     )}
 
                     {goal.catatan && (
@@ -357,14 +531,45 @@ export default function SavingGoals() {
                     )}
                   </div>
 
-                  {/* Button Setor */}
-                  <button
-                    onClick={() => handleOpenDeposit(goal)}
-                    className="w-full py-2.5 rounded-xl border border-premium-border hover:bg-surface-container-low text-on-surface font-medium text-xs flex items-center justify-center gap-1.5 transition-colors shadow-sm"
-                  >
-                    <span className="material-symbols-outlined text-[18px] text-emerald-600">add_circle</span>
-                    + Setor Uang Tabungan
-                  </button>
+                  {/* Card Actions: Setor & Tarik */}
+                  {isDone ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleOpenTx(goal, 'withdraw')}
+                        disabled={goal.terkumpulNominal <= 0}
+                        className="flex-1 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">outbox</span>
+                        Tarik / Gunakan Dana
+                      </button>
+                      <button
+                        onClick={() => handleOpenTx(goal, 'deposit')}
+                        title="Tambah setoran lagi"
+                        className="px-3 py-2.5 rounded-xl border border-premium-border hover:bg-surface-container-low text-on-surface-variant font-medium text-xs flex items-center justify-center transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">add</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleOpenTx(goal, 'deposit')}
+                        className="flex-1 py-2.5 rounded-xl border border-premium-border hover:bg-surface-container-low text-on-surface font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                      >
+                        <span className="material-symbols-outlined text-[18px] text-emerald-600">add_circle</span>
+                        Setor
+                      </button>
+                      <button
+                        onClick={() => handleOpenTx(goal, 'withdraw')}
+                        disabled={goal.terkumpulNominal <= 0}
+                        className="px-3.5 py-2.5 rounded-xl border border-premium-border hover:bg-surface-container-low text-on-surface-variant font-semibold text-xs flex items-center justify-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={goal.terkumpulNominal <= 0 ? 'Belum ada saldo untuk ditarik' : 'Tarik dana tabungan'}
+                      >
+                        <span className="material-symbols-outlined text-[18px] text-rose-500">remove_circle_outline</span>
+                        Tarik
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -404,7 +609,9 @@ export default function SavingGoals() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-on-surface mb-1">Saldo Awal (Opsional)</label>
+              <label className="block text-xs font-semibold text-on-surface mb-1">
+                {editingId ? 'Nominal Terkumpul (Rp)' : 'Saldo Awal (Opsional)'}
+              </label>
               <CurrencyInput
                 id="terkumpulNominal"
                 value={terkumpulNominal ? Number(terkumpulNominal) : undefined}
@@ -472,46 +679,117 @@ export default function SavingGoals() {
         </form>
       </Modal>
 
-      {/* MODAL SETOR TABUNGAN */}
+      {/* MODAL SETOR / TARIK TABUNGAN */}
       <Modal
-        isOpen={isDepositModalOpen}
-        onClose={() => !isDepositing && setIsDepositModalOpen(false)}
-        title={`Setor Uang: ${depositGoal?.nama ?? ''}`}
+        isOpen={isTxModalOpen}
+        onClose={() => !isProcessingTx && setIsTxModalOpen(false)}
+        title={`${txMode === 'deposit' ? 'Setor' : 'Tarik'} Tabungan: ${activeGoal?.nama ?? ''}`}
       >
-        <form onSubmit={handleDepositSubmit} className="space-y-4">
+        <form onSubmit={handleTxSubmit} className="space-y-4">
+          {/* Switcher Mode Setor / Tarik */}
+          <div className="flex bg-surface-container-low p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => {
+                setTxMode('deposit');
+                setTxNominal('');
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                txMode === 'deposit'
+                  ? 'bg-white text-emerald-700 shadow-sm'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              + Setor Uang
+            </button>
+            <button
+              type="button"
+              disabled={!activeGoal || activeGoal.terkumpulNominal <= 0}
+              onClick={() => {
+                setTxMode('withdraw');
+                setTxNominal('');
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all disabled:opacity-40 ${
+                txMode === 'withdraw'
+                  ? 'bg-white text-rose-700 shadow-sm'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              - Tarik Dana
+            </button>
+          </div>
+
           <p className="text-xs text-on-surface-variant">
-            Target saat ini: <strong>{formatRupiah(depositGoal?.targetNominal || 0)}</strong> (Sudah terkumpul {formatRupiah(depositGoal?.terkumpulNominal || 0)}).
+            Target: <strong>{formatRupiah(activeGoal?.targetNominal || 0)}</strong> · Terkumpul:{' '}
+            <strong className="text-on-surface">{formatRupiah(activeGoal?.terkumpulNominal || 0)}</strong>
           </p>
 
           <div>
-            <label className="block text-xs font-semibold text-on-surface mb-1">Nominal Setoran (Rp) *</label>
+            <label className="block text-xs font-semibold text-on-surface mb-1">
+              {txMode === 'deposit' ? 'Nominal Setoran (Rp) *' : 'Nominal Penarikan (Rp) *'}
+            </label>
             <CurrencyInput
-              id="depositNominal"
+              id="txNominal"
               required
               autoFocus
-              value={depositNominal ? Number(depositNominal) : undefined}
-              onChange={(val) => setDepositNominal(val ? String(val) : '')}
+              value={txNominal ? Number(txNominal) : undefined}
+              onChange={(val) => setTxNominal(val ? String(val) : '')}
               placeholder="Contoh: 100.000"
               className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
+
+            {/* Quick Amount Chips */}
+            {quickAmounts.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2.5">
+                {quickAmounts.map((q) => (
+                  <button
+                    key={q.label}
+                    type="button"
+                    onClick={() => setTxNominal(String(q.value))}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-low hover:bg-surface-container text-on-surface border border-premium-border transition-colors"
+                  >
+                    {q.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Sinkronisasi dengan Transaksi & Saldo Aktif */}
+          <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant space-y-1">
+            <AnimatedCheckbox
+              id="catatTransaksi"
+              checked={catatTransaksi}
+              onChange={(e) => handleToggleSyncTx(e.target.checked)}
+              label="Catat ke Riwayat Transaksi & Saldo Aktif"
+            />
+            <p className="text-[11px] text-on-surface-variant pl-8 leading-relaxed">
+              {txMode === 'deposit'
+                ? 'Otomatis mencatat pengeluaran "Tabungan" dan memotong Total Saldo Aktif (tidak memotong limit budget).'
+                : 'Otomatis mencatat pemasukan dan menambah Total Saldo Aktif di Dashboard.'}
+            </p>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              disabled={isDepositing}
-              onClick={() => setIsDepositModalOpen(false)}
+              disabled={isProcessingTx}
+              onClick={() => setIsTxModalOpen(false)}
               className="px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low text-xs font-medium disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              disabled={isDepositing}
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+              disabled={isProcessingTx}
+              className={`px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-sm flex items-center gap-1.5 disabled:opacity-50 ${
+                txMode === 'deposit' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+              }`}
             >
-              <span className="material-symbols-outlined text-[16px]">check_circle</span>
-              {isDepositing ? 'Menyimpan...' : 'Simpan Setoran'}
+              <span className="material-symbols-outlined text-[16px]">
+                {txMode === 'deposit' ? 'check_circle' : 'outbox'}
+              </span>
+              {isProcessingTx ? 'Menyimpan...' : txMode === 'deposit' ? 'Simpan Setoran' : 'Tarik Dana'}
             </button>
           </div>
         </form>

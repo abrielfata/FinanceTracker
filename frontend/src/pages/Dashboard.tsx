@@ -32,6 +32,23 @@ interface DashboardSummary {
     terpakai: number;
     deskripsi?: string | null;
   }>;
+  savingGoalsSummary?: {
+    totalTerkumpul: number;
+    totalTarget: number;
+    activeCount: number;
+    completedCount: number;
+    topGoals: Array<{
+      id: string;
+      nama: string;
+      targetNominal: number;
+      terkumpulNominal: number;
+      targetBulan?: string | null;
+      kategori: string;
+      warna: string;
+      ikon: string;
+      isCompleted: boolean;
+    }>;
+  };
 }
 
 interface TrendItem {
@@ -392,6 +409,82 @@ export default function Dashboard() {
             </div>
           </div>
 
+        </div>
+
+        {/* Target Tabungan Widget */}
+        <div className="bg-surface-container-lowest rounded-3xl p-6 md:p-lg border border-premium-border shadow-premium mt-lg">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+            <div>
+              <h3 className="font-headline text-headline-sm text-on-surface flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary">savings</span>
+                Target Tabungan
+              </h3>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                {data.savingGoalsSummary && data.savingGoalsSummary.totalTarget > 0
+                  ? `Terkumpul ${isBalanceHidden ? 'Rp •••••' : formatRupiah(data.savingGoalsSummary.totalTerkumpul)} dari ${formatRupiah(data.savingGoalsSummary.totalTarget)}`
+                  : 'Pantau progres dana darurat & impianmu.'}
+              </p>
+            </div>
+            <Link to="/tabungan" className="text-body-sm font-bold text-on-surface hover:text-primary transition-colors">
+              Kelola tabungan
+            </Link>
+          </div>
+
+          {!data.savingGoalsSummary || data.savingGoalsSummary.topGoals.length === 0 ? (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container-low/60 border border-premium-border">
+              <p className="text-body-sm text-on-surface-variant">Belum ada target tabungan yang dibuat.</p>
+              <Link
+                to="/tabungan"
+                className="px-4 py-2 rounded-xl bg-premium-charcoal text-white text-xs font-bold hover:bg-premium-charcoal/90 transition-colors shrink-0"
+              >
+                Buat Target
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {data.savingGoalsSummary.topGoals.map((g) => {
+                const percent = g.targetNominal > 0 ? Math.min(100, Math.round((g.terkumpulNominal / g.targetNominal) * 100)) : 0;
+                const isDone = g.isCompleted || percent >= 100;
+                return (
+                  <Link
+                    key={g.id}
+                    to="/tabungan"
+                    className="p-4 rounded-2xl border border-outline-variant hover:border-premium-border hover:shadow-sm transition-all flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
+                          style={{ backgroundColor: g.warna || '#2B6CB0' }}
+                        >
+                          <span className="material-symbols-outlined text-[18px]">{g.ikon || 'savings'}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-body text-body-sm font-bold text-on-surface truncate">{g.nama}</p>
+                          <p className="text-[11px] text-on-surface-variant">{g.kategori}</p>
+                        </div>
+                      </div>
+                      <span className={`text-xs font-bold shrink-0 ${isDone ? 'text-emerald-600' : 'text-on-surface'}`}>
+                        {percent}%
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="h-2 w-full bg-surface-container-high rounded-full overflow-hidden mb-1.5">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] text-on-surface-variant truncate">
+                        {isBalanceHidden ? 'Rp •••••' : formatRupiah(g.terkumpulNominal)} / {formatRupiah(g.targetNominal)}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Tren Chart */}
