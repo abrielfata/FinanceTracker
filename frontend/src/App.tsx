@@ -20,10 +20,14 @@ const SavingGoals = lazy(() => import('./pages/SavingGoals'));
 
 function PageLoader() {
   return (
-    <div className="flex items-center justify-center min-h-[50vh] p-8">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div>
-        <p className="text-body-sm font-medium text-on-surface-variant">Memuat...</p>
+    <div className="px-4 sm:px-6 md:px-xl pt-lg max-w-[1280px] mx-auto w-full min-w-0 animate-fade-in">
+      <div className="flex flex-col sm:flex-row justify-between mb-lg gap-4">
+        <div className="skeleton-shimmer w-52 h-11 rounded-xl" />
+        <div className="skeleton-shimmer w-40 h-11 rounded-xl" />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-gutter">
+        <div className="skeleton-shimmer md:col-span-6 h-[180px] rounded-3xl" />
+        <div className="skeleton-shimmer md:col-span-6 h-[180px] rounded-3xl" />
       </div>
     </div>
   );
@@ -40,8 +44,13 @@ function AppLayoutWrapper() {
 function App() {
   const { setAuth } = useAuthStore();
   const [isInitializing, setIsInitializing] = useState(true);
+  const [isSlowStartup, setIsSlowStartup] = useState(false);
 
   useEffect(() => {
+    const slowTimer = setTimeout(() => {
+      setIsSlowStartup(true);
+    }, 3000);
+
     // On app startup, attempt a silent token refresh via httpOnly cookie.
     // If no cookie exists (user never logged in), this will 401 and we proceed to login.
     const initAuth = async () => {
@@ -60,29 +69,39 @@ function App() {
       } catch {
         // No valid refresh cookie — user is not logged in, that's fine
       } finally {
+        clearTimeout(slowTimer);
         setIsInitializing(false);
       }
     };
 
     initAuth();
+    return () => clearTimeout(slowTimer);
   }, [setAuth]);
 
   if (isInitializing) {
     return (
-      <div className="min-h-screen bg-[#F7F6F0] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-6">
+      <div className="min-h-screen bg-[#F7F6F0] flex items-center justify-center px-4">
+        <div className="flex flex-col items-center gap-5 animate-fade-in">
           <div className="relative flex items-center justify-center w-24 h-24">
-            <div className="absolute inset-0 rounded-full border-[4px] border-primary/10"></div>
-            <div className="absolute inset-0 rounded-full border-[4px] border-primary border-t-transparent animate-spin"></div>
-            <img 
-              src="/logo.png" 
-              alt="Logo FiTrack" 
-              width="56"
-              height="56"
-              className="w-14 h-14 object-contain animate-pulse" 
+            <div className="absolute inset-0 rounded-full border-[3px] border-primary/10"></div>
+            <div
+              className="absolute inset-0 rounded-full border-[3px] border-primary border-t-transparent animate-spin"
+              style={{ animationDuration: '1.05s' }}
+            ></div>
+            <img
+              src="/logo.png"
+              alt="Logo FiTrack"
+              width="52"
+              height="52"
+              className="w-13 h-13 object-contain animate-pulse-soft"
             />
           </div>
-          <span className="font-headline text-2xl font-bold text-on-surface tracking-tight">FiTrack</span>
+          <div className="text-center space-y-1.5">
+            <span className="font-headline text-2xl font-bold text-on-surface tracking-tight block">FiTrack</span>
+            <p className="text-xs font-medium text-on-surface-variant transition-opacity duration-300">
+              {isSlowStartup ? 'Menghubungkan ke server, mohon tunggu sebentar...' : 'Menyiapkan ruang keuanganmu...'}
+            </p>
+          </div>
         </div>
       </div>
     );

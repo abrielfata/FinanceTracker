@@ -168,18 +168,27 @@ export default function Budget() {
         {/* List */}
         <div className="bg-surface-container-lowest rounded-3xl p-4 sm:p-lg border border-premium-border shadow-premium min-h-[400px]">
           {isLoading ? (
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="flex gap-4 p-5 border border-premium-border rounded-2xl">
-                  <Skeleton className="w-12 h-12 rounded-xl shrink-0" />
-                  <div className="flex-1 space-y-3">
-                    <div className="flex justify-between">
-                      <Skeleton className="w-1/4 h-5" />
-                      <Skeleton className="w-1/4 h-5" />
+                <div key={i} className="p-5 border border-premium-border rounded-2xl space-y-4">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="w-2/3 h-4" />
+                      <Skeleton className="w-1/2 h-3" />
                     </div>
-                    <Skeleton className="w-full h-3 rounded-full" />
-                    <Skeleton className="w-1/3 h-4" />
                   </div>
+                  <div className="space-y-2 pt-2">
+                    <div className="flex justify-between">
+                      <Skeleton className="w-16 h-3" />
+                      <Skeleton className="w-24 h-4" />
+                    </div>
+                    <div className="flex justify-between">
+                      <Skeleton className="w-24 h-3" />
+                      <Skeleton className="w-24 h-4" />
+                    </div>
+                  </div>
+                  <Skeleton className="w-full h-2 rounded-full" />
                 </div>
               ))}
             </div>

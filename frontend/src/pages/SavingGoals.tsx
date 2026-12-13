@@ -6,6 +6,7 @@ import api from '../lib/axios';
 import { formatRupiah, MAX_NOMINAL, NAMA_BULAN } from '../utils/helpers';
 import toast from 'react-hot-toast';
 import CurrencyInput from '../components/ui/CurrencyInput';
+import Skeleton from '../components/ui/Skeleton';
 
 interface SavingGoal {
   id: string;
@@ -200,13 +201,22 @@ export default function SavingGoals() {
               <span className="material-symbols-outlined text-[16px]">stars</span>
               Total Progres Tabungan
             </span>
-            <h2 className="text-3xl font-black font-headline tracking-tight">
-              {formatRupiah(totalTerkumpul)}
-              <span className="text-sm font-normal text-zinc-400 ml-2">dari {formatRupiah(totalTarget)}</span>
-            </h2>
-            <p className="text-xs text-zinc-300">
-              Kamu sudah mengumpulkan <strong className="text-emerald-400">{overallPercentage}%</strong> dari seluruh rencana impianmu!
-            </p>
+            {isLoading ? (
+              <div className="space-y-2.5 pt-1">
+                <div className="h-9 w-56 rounded-xl bg-white/15 animate-pulse" />
+                <div className="h-4 w-48 rounded-lg bg-white/10 animate-pulse" />
+              </div>
+            ) : (
+              <>
+                <h2 className="text-3xl font-black font-headline tracking-tight">
+                  {formatRupiah(totalTerkumpul)}
+                  <span className="text-sm font-normal text-zinc-400 ml-2">dari {formatRupiah(totalTarget)}</span>
+                </h2>
+                <p className="text-xs text-zinc-300">
+                  Kamu sudah mengumpulkan <strong className="text-emerald-400">{overallPercentage}%</strong> dari seluruh rencana impianmu!
+                </p>
+              </>
+            )}
           </div>
 
           <button
@@ -222,7 +232,7 @@ export default function SavingGoals() {
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((n) => (
-              <div key={n} className="h-64 rounded-3xl bg-surface-container-low animate-pulse border border-premium-border" />
+              <Skeleton key={n} className="h-64 rounded-3xl border border-premium-border" />
             ))}
           </div>
         ) : goals.length === 0 ? (
