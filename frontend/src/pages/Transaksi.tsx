@@ -397,7 +397,7 @@ export default function Transaksi() {
                   >
                     {isFetchingMore ? (
                       <>
-                        <span className="material-symbols-outlined animate-spin">refresh</span>
+                        <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
                         Memuat...
                       </>
                     ) : (

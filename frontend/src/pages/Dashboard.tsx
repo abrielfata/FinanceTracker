@@ -89,10 +89,10 @@ export default function Dashboard() {
              <Skeleton className="w-64 h-12 rounded-xl" />
              <Skeleton className="w-48 h-12 rounded-xl" />
            </div>
-           <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter mb-lg">
-             <Skeleton className="md:col-span-6 h-[200px] rounded-3xl" />
-             <Skeleton className="md:col-span-3 h-[200px] rounded-3xl" />
-             <Skeleton className="md:col-span-3 h-[200px] rounded-3xl" />
+           <div className="grid grid-cols-2 md:grid-cols-12 gap-4 md:gap-gutter mb-6 md:mb-lg">
+             <Skeleton className="col-span-2 md:col-span-6 min-h-[160px] md:min-h-[220px] rounded-3xl" />
+             <Skeleton className="col-span-1 md:col-span-3 min-h-[160px] md:min-h-[220px] rounded-3xl" />
+             <Skeleton className="col-span-1 md:col-span-3 min-h-[160px] md:min-h-[220px] rounded-3xl" />
            </div>
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter mb-lg">
              <Skeleton className="lg:col-span-7 h-[400px] rounded-3xl" />
