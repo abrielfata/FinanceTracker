@@ -44,6 +44,11 @@ export default function TagihanForm({ initialData, onSubmit, isLoading, onCancel
     },
   });
 
+  const categoryOptions =
+    initialData?.kategori && !KATEGORI_PENGELUARAN.includes(initialData.kategori)
+      ? [...KATEGORI_PENGELUARAN, initialData.kategori]
+      : KATEGORI_PENGELUARAN;
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* Nama Tagihan */}
@@ -114,7 +119,7 @@ export default function TagihanForm({ initialData, onSubmit, isLoading, onCancel
             id="kategori"
             className="block w-full px-4 py-3 border border-outline-variant rounded-xl shadow-sm focus:outline-none focus:ring-primary focus:border-primary text-body-md bg-white transition-colors appearance-none cursor-pointer"
           >
-            {KATEGORI_PENGELUARAN.map((k) => (
+            {categoryOptions.map((k) => (
               <option key={k} value={k}>{k}</option>
             ))}
           </select>
