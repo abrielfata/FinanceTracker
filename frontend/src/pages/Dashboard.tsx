@@ -138,6 +138,9 @@ export default function Dashboard() {
     localStorage.setItem('fitrack:hide-balance', String(newState));
   };
 
+  const sisaLalu = data.sisaSiklusLalu ?? 0;
+  const danaTersedia = sisaLalu + data.pemasukan;
+
   const chartData = [...trendData].map(d => ({
     name: `${BULAN_NAMA[d.bulan - 1]} ${d.tahun.toString().slice(-2)}`,
     shortName: BULAN_NAMA[d.bulan - 1],
@@ -196,7 +199,7 @@ export default function Dashboard() {
         {/* Summary Cards Row */}
         <div className="grid grid-cols-2 md:grid-cols-12 gap-4 md:gap-gutter mb-6 md:mb-lg relative z-10">
           {/* Main Balance Card */}
-          <div className="col-span-2 md:col-span-6 bg-gradient-to-br from-gray-900 to-black rounded-3xl p-6 md:p-8 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[140px] md:h-[220px] border border-white/10 group">
+          <div className="col-span-2 md:col-span-6 bg-gradient-to-br from-gray-900 to-black rounded-3xl p-6 md:p-8 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[160px] md:min-h-[220px] border border-white/10 group">
             {/* Background effects */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-[80px] -mr-10 -mt-10 pointer-events-none opacity-50 group-hover:opacity-70 transition-opacity duration-500"></div>
             
@@ -244,7 +247,7 @@ export default function Dashboard() {
                   {data.sisaSiklusLalu !== undefined && data.sisaSiklusLalu !== 0 && (
                     <div className="flex items-center gap-1.5 bg-amber-400/10 text-amber-200 text-[11px] px-3 py-1.5 rounded-full border border-amber-400/20 backdrop-blur-sm font-medium">
                       <span className="material-symbols-outlined text-[14px] text-amber-300">account_balance_wallet</span>
-                      <span>Sisa siklus lalu: <strong className="text-amber-100">{isBalanceHidden ? 'Rp •••••' : formatRupiah(data.sisaSiklusLalu)}</strong></span>
+                      <span>Saldo awal (sisa lalu): <strong className="text-amber-100">{isBalanceHidden ? 'Rp •••••' : formatRupiah(sisaLalu)}</strong></span>
                     </div>
                   )}
                 </div>
@@ -257,29 +260,41 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Income Card */}
-          <div className="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-3xl p-4 md:p-lg border border-premium-border shadow-premium flex flex-col justify-between min-h-[140px] md:h-[200px]">
-            <div className="flex justify-between items-start">
-              <div className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
+          {/* Income Card (Opsi A: Pisah & Perjelas Label) */}
+          <div className="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-3xl p-4 md:p-lg border border-premium-border shadow-premium flex flex-col justify-between min-h-[160px] md:min-h-[220px]">
+            <div className="flex justify-between items-center gap-2">
+              <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 shrink-0">
                 <span className="material-symbols-outlined">south_west</span>
               </div>
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-premium-border whitespace-nowrap">
+                Siklus ini
+              </span>
             </div>
-            <div>
-              <p className="font-body text-body-sm text-on-surface-variant mb-1">Pemasukan</p>
+            <div className="mt-4">
+              <p className="font-body text-body-sm text-on-surface-variant mb-1">Pemasukan Baru</p>
               <p className="font-headline text-lg md:text-headline-md text-on-surface truncate">{formatRupiah(data.pemasukan)}</p>
+              <p className="text-xs text-on-surface-variant pt-2.5 mt-2.5 border-t border-premium-border truncate">
+                Dana tersedia: <strong className="text-on-surface">{isBalanceHidden ? 'Rp •••••' : formatRupiah(danaTersedia)}</strong>
+              </p>
             </div>
           </div>
 
           {/* Expense Card */}
-          <div className="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-3xl p-4 md:p-lg border border-premium-border shadow-premium flex flex-col justify-between min-h-[140px] md:h-[200px]">
-            <div className="flex justify-between items-start">
-              <div className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
+          <div className="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-3xl p-4 md:p-lg border border-premium-border shadow-premium flex flex-col justify-between min-h-[160px] md:min-h-[220px]">
+            <div className="flex justify-between items-center gap-2">
+              <div className="w-10 h-10 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 shrink-0">
                 <span className="material-symbols-outlined">north_east</span>
               </div>
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-premium-border whitespace-nowrap">
+                Siklus ini
+              </span>
             </div>
-            <div>
+            <div className="mt-4">
               <p className="font-body text-body-sm text-on-surface-variant mb-1">Pengeluaran</p>
               <p className="font-headline text-lg md:text-headline-md text-on-surface truncate">{formatRupiah(data.pengeluaran)}</p>
+              <p className="text-xs text-on-surface-variant pt-2.5 mt-2.5 border-t border-premium-border truncate">
+                Sisa dari dana: <strong className="text-on-surface">{isBalanceHidden ? 'Rp •••••' : formatRupiah(data.saldo)}</strong>
+              </p>
             </div>
           </div>
         </div>
