@@ -8,17 +8,21 @@ const navItems = [
   { to: '/tabungan', icon: 'savings', label: 'Tabungan' },
 ];
 
-export default function Sidebar() {
+interface SidebarProps {
+  preview?: boolean;
+}
+
+export default function Sidebar({ preview = false }: SidebarProps) {
   return (
-    <nav className="hidden md:flex flex-col h-screen fixed left-0 top-0 w-[260px] bg-surface border-r border-premium-border z-20">
+    <nav className="hidden md:flex flex-col h-screen fixed left-0 top-0 w-[var(--sidebar-width)] bg-surface border-r border-premium-border z-20">
       {/* Brand */}
       <div className="px-xl py-lg flex items-center gap-3">
-        <span className="font-headline text-xl font-bold text-on-surface tracking-tight">FiTrack</span>
+        <span className="font-headline text-[28px] font-bold text-on-surface tracking-tight">FiTrack</span>
       </div>
 
       {/* Menu */}
-      <div className="mt-md flex-1 overflow-y-auto">
-        <p className="px-xl mb-sm text-label-caps text-on-surface-variant uppercase tracking-wider">
+      <div className="mt-9 flex-1 overflow-y-auto">
+        <p className="px-xl mb-3 text-base font-bold text-on-surface-variant uppercase tracking-wider">
           Menu Utama
         </p>
         <ul className="space-y-1">
@@ -28,8 +32,8 @@ export default function Sidebar() {
                 to={item.to}
                 end={item.exact}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 mx-4 my-1 p-3 rounded-xl transition-all duration-200 ${
-                    isActive
+                  `flex items-center gap-5 mx-3 my-1 px-4 py-5 rounded-2xl transition-all duration-200 ${
+                    isActive || (preview && item.exact)
                       ? 'bg-premium-charcoal text-white shadow-sm'
                       : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
                   }`
@@ -37,10 +41,10 @@ export default function Sidebar() {
               >
                 {({ isActive }) => (
                   <>
-                    <span className={`material-symbols-outlined ${isActive ? 'filled' : ''}`}>
+                    <span className={`material-symbols-outlined text-[28px] ${isActive || (preview && item.exact) ? 'filled' : ''}`}>
                       {item.icon}
                     </span>
-                    <span className="font-body font-medium text-body-md">{item.label}</span>
+                    <span className="font-body font-medium text-[22px]">{item.label}</span>
                   </>
                 )}
               </NavLink>

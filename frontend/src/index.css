@@ -6,6 +6,7 @@
 
 @layer base {
   :root {
+    --sidebar-width: clamp(300px, 20vw, 380px);
     --primary: #003527;
     --primary-container: #064e3b;
     --on-primary: #ffffff;
