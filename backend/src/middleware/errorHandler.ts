@@ -9,12 +9,27 @@ export const errorHandler = (
   _next: NextFunction
 ): void => {
   if (err instanceof AppError) {
-    res.status(err.statusCode).json({ message: err.message });
+    res.status(err.statusCode).json({
+      message: err.message,
+      ...(err.code && { code: err.code }),
+      ...(err.fields && { fields: err.fields }),
+      ...(err.fieldErrors && { fieldErrors: err.fieldErrors }),
+    });
     return;
   }
 
   if (err instanceof ZodError) {
-    res.status(400).json({ message: err.errors[0]?.message || 'Data tidak valid' });
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of err.errors) {
+      const key = String(issue.path[0] ?? 'form');
+      if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+    }
+    const fields = Object.keys(fieldErrors).filter((k) => k !== 'form');
+    res.status(400).json({
+      message: err.errors[0]?.message || 'Data tidak valid',
+      code: 'VALIDATION_ERROR',
+      ...(fields.length > 0 && { fields, fieldErrors }),
+    });
     return;
   }
 

@@ -221,18 +221,18 @@ export default function Transaksi() {
 
 
 
-            <div className="flex gap-3 w-full sm:w-auto">
+            <div className="flex gap-2.5 w-full sm:w-auto">
               <button
                 onClick={handleExportExcel}
                 disabled={isExporting}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-3 bg-white border border-outline-variant rounded-xl text-body-sm font-bold text-on-surface hover:bg-surface-container-low transition-colors shadow-sm disabled:opacity-50"
+                className="shrink-0 flex items-center justify-center gap-2 px-4 py-3 bg-transparent border border-outline-variant rounded-xl text-body-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[20px]">download</span>
                 <span className="hidden sm:inline">{isExporting ? 'Mengekspor...' : 'Export'}</span>
               </button>
               <button
                 onClick={handleOpenAdd}
-                className="flex-1 sm:flex-none bg-premium-charcoal text-white px-6 py-3 rounded-xl font-body text-body-sm font-medium flex items-center justify-center gap-2 hover:bg-premium-charcoal/90 transition-colors shadow-sm"
+                className="flex-1 sm:flex-none bg-premium-charcoal text-white px-6 py-3 rounded-xl font-body text-body-sm font-bold flex items-center justify-center gap-2 hover:bg-[#1F2937]/90 transition-colors shadow-sm"
               >
                 <span className="material-symbols-outlined text-[20px]">add</span>
                 Tambah

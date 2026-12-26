@@ -61,6 +61,7 @@ app.use(
       callback(new Error('Not allowed by CORS'));
     },
     credentials: true,
+    exposedHeaders: ['Retry-After', 'RateLimit-Reset', 'RateLimit-Remaining'],
     optionsSuccessStatus: 204,
   })
 );

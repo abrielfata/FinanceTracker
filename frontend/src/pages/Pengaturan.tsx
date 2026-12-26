@@ -86,48 +86,64 @@ export default function Pengaturan() {
                 </div>
               </div>
 
-              <form onSubmit={handleUpdateProfile} className="space-y-4">
-                <div>
-                  <label htmlFor="nama-profil" className="block text-sm font-medium text-on-surface-variant mb-1">Nama Lengkap</label>
-                  <input 
-                    id="nama-profil"
-                    type="text" 
-                    value={nama} 
-                    onChange={(e) => setNama(e.target.value)}
-                    className="w-full px-4 py-3 border border-outline-variant rounded-xl text-body-md focus:outline-none focus:ring-primary focus:border-primary transition-colors bg-white text-on-surface"
-                    required
-                  />
+              <form onSubmit={handleUpdateProfile} className="space-y-5">
+                {/* Group 1: Data Akun */}
+                <div className="space-y-3.5">
+                  <p className="text-xs font-bold text-primary">
+                    Data akun
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label htmlFor="nama-profil" className="block text-sm font-medium text-on-surface-variant mb-1">Nama Lengkap</label>
+                      <input 
+                        id="nama-profil"
+                        type="text" 
+                        value={nama} 
+                        onChange={(e) => setNama(e.target.value)}
+                        className="w-full px-4 py-3 border border-outline-variant rounded-xl text-body-md focus:outline-none focus:ring-primary focus:border-primary transition-colors bg-white text-on-surface"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="email-profil" className="block text-sm font-medium text-on-surface-variant mb-1">Email</label>
+                      <input 
+                        id="email-profil"
+                        type="email" 
+                        value={user?.email || ''} 
+                        disabled 
+                        className="w-full px-4 py-3 border border-outline-variant rounded-xl text-body-md bg-surface-container-low text-on-surface-variant cursor-not-allowed"
+                      />
+                      <p className="mt-1.5 text-xs text-on-surface-variant">Email tidak dapat diubah saat ini.</p>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor="email-profil" className="block text-sm font-medium text-on-surface-variant mb-1">Email</label>
-                  <input 
-                    id="email-profil"
-                    type="email" 
-                    value={user?.email || ''} 
-                    disabled 
-                    className="w-full px-4 py-3 border border-outline-variant rounded-xl text-body-md bg-surface-container-low text-on-surface-variant cursor-not-allowed"
-                  />
-                  <p className="mt-2 text-xs text-on-surface-variant">Email tidak dapat diubah saat ini.</p>
+
+                {/* Group 2: Preferensi Keuangan */}
+                <div className="space-y-3 pt-4 border-t border-gray-200/80">
+                  <p className="text-xs font-bold text-primary">
+                    Preferensi keuangan
+                  </p>
+                  <div>
+                    <label htmlFor="siklusTgl" className="block text-sm font-medium text-on-surface-variant mb-1">Tgl Siklus Keuangan</label>
+                    <select 
+                      id="siklusTgl"
+                      value={siklusTgl} 
+                      onChange={(e) => setSiklusTgl(e.target.value)}
+                      className="w-full sm:max-w-xs px-4 py-3 border border-outline-variant rounded-xl text-body-md focus:outline-none focus:ring-primary focus:border-primary transition-colors bg-white text-on-surface"
+                    >
+                      {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
+                        <option key={day} value={day}>Tanggal {day}</option>
+                      ))}
+                    </select>
+                    <p className="mt-1.5 text-xs text-on-surface-variant">Tanggal Anda biasa gajian. Grafik dan ringkasan akan menyesuaikan siklus ini.</p>
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor="siklusTgl" className="block text-sm font-medium text-on-surface-variant mb-1">Tgl Siklus Keuangan</label>
-                  <select 
-                    id="siklusTgl"
-                    value={siklusTgl} 
-                    onChange={(e) => setSiklusTgl(e.target.value)}
-                    className="w-full px-4 py-3 border border-outline-variant rounded-xl text-body-md focus:outline-none focus:ring-primary focus:border-primary transition-colors bg-white text-on-surface"
-                  >
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
-                      <option key={day} value={day}>Tanggal {day}</option>
-                    ))}
-                  </select>
-                  <p className="mt-2 text-xs text-on-surface-variant">Tanggal Anda biasa gajian. Grafik dan ringkasan akan menyesuaikan siklus ini.</p>
-                </div>
+
                 <div className="pt-2">
                   <button
                     type="submit"
                     disabled={isSavingProfile || (nama === user?.nama && siklusTgl === user?.siklusTgl?.toString())}
-                    className="py-3 px-6 rounded-xl text-body-md font-bold text-white bg-premium-charcoal hover:bg-premium-charcoal/90 shadow-sm transition-colors disabled:opacity-50"
+                    className="py-3 px-6 rounded-xl text-body-md font-bold text-white bg-premium-charcoal hover:bg-[#1F2937]/90 shadow-sm transition-colors disabled:opacity-50"
                   >
                     {isSavingProfile ? 'Menyimpan...' : 'Simpan Profil'}
                   </button>
@@ -168,7 +184,7 @@ export default function Pengaturan() {
                   <button
                     type="submit"
                     disabled={isSavingPassword || !oldPassword || !newPassword}
-                    className="py-3 px-6 rounded-xl text-body-md font-bold text-white bg-premium-charcoal hover:bg-premium-charcoal/90 shadow-sm transition-colors disabled:opacity-50"
+                    className="py-3 px-6 rounded-xl text-body-sm font-semibold text-on-surface bg-white border border-gray-800 hover:bg-surface-container-low transition-colors disabled:opacity-45 disabled:border-outline-variant disabled:text-on-surface-variant"
                   >
                     {isSavingPassword ? 'Menyimpan...' : 'Perbarui Password'}
                   </button>
