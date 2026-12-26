@@ -26,7 +26,7 @@ export default function ConfirmDialog({
       <div className="py-2">
         <div className="flex flex-col items-center text-center mb-6">
           <div className={`w-14 h-14 rounded-full flex items-center justify-center mb-3 ${
-            isDestructive ? 'bg-error-container/30 text-error' : 'bg-primary-container/30 text-primary'
+            isDestructive ? 'bg-red-50 text-error' : 'bg-emerald-50 text-primary'
           }`}>
             <span className="material-symbols-outlined text-3xl">
               {isDestructive ? 'warning' : 'help'}
@@ -39,7 +39,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 px-4 py-2.5 border border-outline-variant rounded-xl font-medium text-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
+            className="px-5 py-2.5 rounded-xl font-medium text-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"
           >
             {cancelText}
           </button>
@@ -51,8 +51,8 @@ export default function ConfirmDialog({
             }}
             className={`flex-1 px-4 py-2.5 rounded-xl font-bold text-sm text-white transition-colors shadow-sm ${
               isDestructive 
-                ? 'bg-error hover:bg-error/90' 
-                : 'bg-primary hover:bg-primary/90'
+                ? 'bg-error hover:bg-[#93000a]' 
+                : 'bg-primary hover:bg-[#064e3b]'
             }`}
           >
             {confirmText}

@@ -227,7 +227,7 @@ export default function Budget() {
                           <div className="min-w-0">
                             <h4 className="font-body text-body-md font-bold text-on-surface truncate">{b.kategori}</h4>
                             {b.deskripsi && (
-                              <p className="text-xs text-on-surface-variant/80 italic mt-0.5 line-clamp-1" title={b.deskripsi}>
+                              <p className="text-xs text-on-surface-variant italic mt-0.5 line-clamp-1" title={b.deskripsi}>
                                 {b.deskripsi}
                               </p>
                             )}
@@ -266,7 +266,7 @@ export default function Budget() {
                         />
                       </div>
                       <div className="mt-2 text-right">
-                        <span className={`text-xs font-bold ${persen >= 100 ? 'text-error' : persen >= 75 ? 'text-orange-500' : 'text-primary'}`}>
+                        <span className={`text-xs font-bold ${persen >= 100 ? 'text-error' : persen >= 75 ? 'text-orange-700' : 'text-primary'}`}>
                           {persen}%
                         </span>
                       </div>

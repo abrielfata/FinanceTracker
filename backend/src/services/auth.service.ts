@@ -56,12 +56,18 @@ export const loginUser = async (email: string, passwordString: string) => {
     .limit(1);
 
   if (!user) {
-    throw new UnauthorizedError('Email atau password salah');
+    throw new UnauthorizedError('Email atau password salah', {
+      code: 'INVALID_CREDENTIALS',
+      fields: ['email', 'password'],
+    });
   }
 
   const passwordMatch = await bcrypt.compare(passwordString, user.passwordHash);
   if (!passwordMatch) {
-    throw new UnauthorizedError('Email atau password salah');
+    throw new UnauthorizedError('Email atau password salah', {
+      code: 'INVALID_CREDENTIALS',
+      fields: ['email', 'password'],
+    });
   }
 
   const tokens = generateTokens(user.id, user.email);

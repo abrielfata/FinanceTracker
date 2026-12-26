@@ -236,14 +236,14 @@ export default function Tagihan() {
                         </button>
                       </div>
 
-                      {/* Pay Button */}
+                      {/* Pay Button (secondary so top "Tambah Pengingat" remains the single primary CTA) */}
                       <button
                         onClick={() => handleToggleStatus(t)}
                         disabled={!t.tagihanBulanId}
-                        className={`px-4 py-2 rounded-xl font-bold text-sm transition-colors ${
+                        className={`px-4 py-2 rounded-xl font-semibold text-sm transition-colors ${
                           isLunas 
                             ? 'bg-transparent border border-outline-variant text-on-surface-variant hover:text-on-surface'
-                            : 'bg-primary text-white hover:bg-primary-container shadow-sm'
+                            : 'bg-emerald-50 border border-emerald-700/30 text-[#003527] hover:bg-primary hover:text-white hover:border-primary'
                         } disabled:opacity-50 disabled:cursor-not-allowed`}
                       >
                         {isLunas ? 'Batal Lunas' : 'Tandai Lunas'}

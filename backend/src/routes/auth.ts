@@ -12,7 +12,10 @@ const authLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: 'Terlalu banyak percobaan, silakan coba lagi setelah 15 menit' },
+  message: {
+    code: 'RATE_LIMITED',
+    message: 'Terlalu banyak percobaan, silakan coba lagi setelah 15 menit',
+  },
 });
 
 const refreshLimiter = rateLimit({
@@ -20,7 +23,10 @@ const refreshLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: 'Terlalu banyak permintaan refresh token, silakan coba lagi nanti' },
+  message: {
+    code: 'RATE_LIMITED',
+    message: 'Terlalu banyak permintaan refresh token, silakan coba lagi nanti',
+  },
 });
 
 const refreshCookieOptions = {
@@ -30,6 +36,22 @@ const refreshCookieOptions = {
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 };
 
+const sendValidationError = (res: Response, error: z.ZodError): void => {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of error.errors) {
+    const key = String(issue.path[0] ?? 'form');
+    if (!fieldErrors[key]) {
+      fieldErrors[key] = issue.message;
+    }
+  }
+  const fields = Object.keys(fieldErrors).filter((k) => k !== 'form');
+  res.status(400).json({
+    code: 'VALIDATION_ERROR',
+    message: error.errors[0]?.message || 'Data tidak valid',
+    ...(fields.length > 0 && { fields, fieldErrors }),
+  });
+};
+
 const registerSchema = z.object({
   nama: z.string().trim().min(2, 'Nama minimal 2 karakter'),
   email: z.string().trim().email('Email tidak valid'),
@@ -37,8 +59,14 @@ const registerSchema = z.object({
 });
 
 const loginSchema = z.object({
-  email: z.string().trim().email('Email tidak valid'),
-  password: z.string().min(1, 'Password wajib diisi'),
+  email: z
+    .string({ required_error: 'Alamat email wajib diisi. Masukkan email yang terdaftar.' })
+    .trim()
+    .min(1, 'Alamat email wajib diisi. Masukkan email yang terdaftar.')
+    .email('Format alamat email belum valid. Gunakan format seperti nama@email.com.'),
+  password: z
+    .string({ required_error: 'Password wajib diisi. Masukkan password akun Anda.' })
+    .min(1, 'Password wajib diisi. Masukkan password akun Anda.'),
 });
 
 const updateProfileSchema = z.object({
@@ -53,7 +81,7 @@ const updatePasswordSchema = z.object({
 router.post('/register', authLimiter, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: parsed.error.errors[0].message });
+    sendValidationError(res, parsed.error);
     return;
   }
 
@@ -76,7 +104,7 @@ router.post('/register', authLimiter, async (req: Request, res: Response, next: 
 router.post('/login', authLimiter, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: parsed.error.errors[0].message });
+    sendValidationError(res, parsed.error);
     return;
   }
 

@@ -398,7 +398,7 @@ export default function SavingGoals() {
             </p>
             <button
               onClick={handleOpenAdd}
-              className="px-5 py-2.5 rounded-xl bg-premium-charcoal text-white font-medium text-sm hover:bg-zinc-800 transition-colors inline-flex items-center gap-2"
+              className="px-5 py-2.5 rounded-xl border border-outline-variant bg-white text-on-surface font-semibold text-sm hover:bg-surface-container-low transition-colors inline-flex items-center gap-2"
             >
               <span className="material-symbols-outlined text-[18px]">add</span>
               Buat Target Pertama
@@ -487,7 +487,7 @@ export default function SavingGoals() {
                     {/* Progress Bar Visual */}
                     <div className="space-y-1.5 mb-4">
                       <div className="flex justify-between items-center text-xs font-semibold">
-                        <span className={isDone ? 'text-emerald-600' : 'text-on-surface'}>
+                        <span className={isDone ? 'text-emerald-700' : 'text-on-surface'}>
                           {isDone ? 'Target Tercapai! 🏆' : `${percent}% Tercapai`}
                         </span>
                         <span className="text-on-surface-variant">
@@ -531,7 +531,7 @@ export default function SavingGoals() {
                     )}
                   </div>
 
-                  {/* Card Actions: Setor & Tarik */}
+                  {/* Card Actions: 1 primary-tinted action + 1 quiet secondary action */}
                   {isDone ? (
                     <div className="flex items-center gap-2">
                       <button
@@ -545,7 +545,7 @@ export default function SavingGoals() {
                       <button
                         onClick={() => handleOpenTx(goal, 'deposit')}
                         title="Tambah setoran lagi"
-                        className="px-3 py-2.5 rounded-xl border border-premium-border hover:bg-surface-container-low text-on-surface-variant font-medium text-xs flex items-center justify-center transition-colors"
+                        className="px-3 py-2.5 rounded-xl hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface font-medium text-xs flex items-center justify-center transition-colors"
                       >
                         <span className="material-symbols-outlined text-[18px]">add</span>
                       </button>
@@ -554,18 +554,18 @@ export default function SavingGoals() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleOpenTx(goal, 'deposit')}
-                        className="flex-1 py-2.5 rounded-xl border border-premium-border hover:bg-surface-container-low text-on-surface font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                        className="flex-1 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[18px] text-emerald-600">add_circle</span>
+                        <span className="material-symbols-outlined text-[18px] text-emerald-700">add_circle</span>
                         Setor
                       </button>
                       <button
                         onClick={() => handleOpenTx(goal, 'withdraw')}
                         disabled={goal.terkumpulNominal <= 0}
-                        className="px-3.5 py-2.5 rounded-xl border border-premium-border hover:bg-surface-container-low text-on-surface-variant font-semibold text-xs flex items-center justify-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-3.5 py-2.5 rounded-xl hover:bg-surface-container-low text-on-surface-variant hover:text-rose-600 font-medium text-xs flex items-center justify-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         title={goal.terkumpulNominal <= 0 ? 'Belum ada saldo untuk ditarik' : 'Tarik dana tabungan'}
                       >
-                        <span className="material-symbols-outlined text-[18px] text-rose-500">remove_circle_outline</span>
+                        <span className="material-symbols-outlined text-[18px]">remove_circle_outline</span>
                         Tarik
                       </button>
                     </div>
@@ -583,80 +583,101 @@ export default function SavingGoals() {
         onClose={() => !isSubmitting && setIsModalOpen(false)}
         title={editingId ? 'Edit Target Tabungan' : 'Tambah Target Tabungan'}
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-on-surface mb-1">Nama Impian Tabungan *</label>
-            <input
-              type="text"
-              required
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              placeholder="Contoh: Beli Laptop MacBook Pro"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Group 1: Target & Dana */}
+          <div className="space-y-3">
+            <p className="text-xs font-bold text-primary">
+              Target &amp; dana
+            </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-on-surface mb-1">Target Nominal (Rp) *</label>
-              <CurrencyInput
-                id="targetNominal"
-                required
-                value={targetNominal ? Number(targetNominal) : undefined}
-                onChange={(val) => setTargetNominal(val ? String(val) : '')}
-                placeholder="20.000.000"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-on-surface mb-1">
-                {editingId ? 'Nominal Terkumpul (Rp)' : 'Saldo Awal (Opsional)'}
-              </label>
-              <CurrencyInput
-                id="terkumpulNominal"
-                value={terkumpulNominal ? Number(terkumpulNominal) : undefined}
-                onChange={(val) => setTerkumpulNominal(val ? String(val) : '')}
-                placeholder="0"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-on-surface mb-1">Kategori</label>
-              <select
-                value={kategori}
-                onChange={(e) => setKategori(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-              >
-                {Object.keys(CATEGORY_COLORS).map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-on-surface mb-1">Target Tercapai (Opsional)</label>
+              <label className="block text-xs font-semibold text-on-surface mb-1">Nama Impian Tabungan *</label>
               <input
-                type="month"
-                value={targetBulan}
-                onChange={(e) => setTargetBulan(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                type="text"
+                required
+                value={nama}
+                onChange={(e) => setNama(e.target.value)}
+                placeholder="Contoh: Beli Laptop MacBook Pro"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-on-surface mb-1">Target Nominal (Rp) *</label>
+                <CurrencyInput
+                  id="targetNominal"
+                  required
+                  value={targetNominal ? Number(targetNominal) : undefined}
+                  onChange={(val) => setTargetNominal(val ? String(val) : '')}
+                  placeholder="20.000.000"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-on-surface mb-1">
+                  {editingId ? 'Nominal Terkumpul (Rp)' : 'Saldo Awal (Opsional)'}
+                </label>
+                <CurrencyInput
+                  id="terkumpulNominal"
+                  value={terkumpulNominal ? Number(terkumpulNominal) : undefined}
+                  onChange={(val) => setTerkumpulNominal(val ? String(val) : '')}
+                  placeholder="0"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
+                />
+              </div>
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-on-surface mb-1">Catatan / Alasan (Opsional)</label>
-            <textarea
-              value={catatan}
-              onChange={(e) => setCatatan(e.target.value)}
-              placeholder="Catatan kecil untuk memotivasi dirimu..."
-              rows={2}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-            />
+          {/* Group 2: Kategori & Waktu */}
+          <div className="space-y-3 pt-4 border-t border-gray-200/80">
+            <p className="text-xs font-bold text-primary">
+              Kategori &amp; waktu
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-on-surface mb-1">Kategori</label>
+                <select
+                  value={kategori}
+                  onChange={(e) => setKategori(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
+                >
+                  {Object.keys(CATEGORY_COLORS).map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-on-surface mb-1">Target Tercapai (Opsional)</label>
+                <input
+                  type="month"
+                  value={targetBulan}
+                  onChange={(e) => setTargetBulan(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Group 3: Catatan */}
+          <div className="space-y-3 pt-4 border-t border-gray-200/80">
+            <p className="text-xs font-bold text-primary">
+              Catatan
+            </p>
+
+            <div>
+              <label className="block text-xs font-semibold text-on-surface mb-1">Catatan / Alasan (Opsional)</label>
+              <textarea
+                value={catatan}
+                onChange={(e) => setCatatan(e.target.value)}
+                placeholder="Catatan kecil untuk memotivasi dirimu..."
+                rows={2}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
+              />
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -783,7 +804,7 @@ export default function SavingGoals() {
               type="submit"
               disabled={isProcessingTx}
               className={`px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-sm flex items-center gap-1.5 disabled:opacity-50 ${
-                txMode === 'deposit' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+                txMode === 'deposit' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-700 hover:bg-rose-800'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">

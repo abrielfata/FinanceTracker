@@ -73,7 +73,7 @@ export default function NotificationDropdown() {
               <div className="p-8 text-center flex flex-col items-center">
                 <span className="material-symbols-outlined text-4xl text-on-surface-variant/30 mb-2">done_all</span>
                 <p className="text-body-sm text-on-surface-variant">Belum ada notifikasi baru</p>
-                <p className="text-xs text-on-surface-variant/60 mt-1">Kondisi keuanganmu aman terkendali! 🎉</p>
+                <p className="text-xs text-on-surface-variant mt-1">Kondisi keuanganmu aman terkendali! 🎉</p>
               </div>
             ) : (
               <div className="divide-y divide-premium-border/50">
@@ -85,7 +85,7 @@ export default function NotificationDropdown() {
                     className="flex gap-4 p-4 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
                   >
                     <div className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
-                      notif.type === 'error' ? 'bg-error/10 text-error' : 'bg-orange-100 text-orange-600'
+                      notif.type === 'error' ? 'bg-error/10 text-error' : 'bg-orange-100 text-orange-700'
                     }`}>
                       <span className="material-symbols-outlined text-xl">
                         {notif.type === 'error' ? 'warning' : 'info'}

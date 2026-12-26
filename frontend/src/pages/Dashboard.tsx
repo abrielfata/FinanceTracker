@@ -226,7 +226,7 @@ export default function Dashboard() {
                   <span className="material-symbols-outlined text-white/90 text-[20px]">nfc</span>
                 </div>
                 <div>
-                  <h2 className="font-body text-[10px] text-white/50 tracking-[0.2em] font-semibold uppercase mb-0.5">
+                  <h2 className="font-body text-[10px] text-white/70 tracking-[0.2em] font-semibold uppercase mb-0.5">
                     Total Saldo Aktif
                   </h2>
                   <p className="font-mono text-xs text-white/70 tracking-wider">
@@ -246,7 +246,7 @@ export default function Dashboard() {
             </div>
             
             <div className="relative z-10 mt-8 mb-2">
-              <p className={`font-headline font-bold mb-4 tracking-tight drop-shadow-md transition-all duration-300 ${isBalanceHidden ? 'text-4xl md:text-5xl text-white/40' : 'text-4xl md:text-5xl text-white'}`}>
+              <p className={`font-headline font-bold mb-4 tracking-tight drop-shadow-md transition-all duration-300 ${isBalanceHidden ? 'text-4xl md:text-5xl text-white/70' : 'text-4xl md:text-5xl text-white'}`}>
                 {isBalanceHidden ? 'Rp •••••••••' : formatRupiah(data.saldo)}
               </p>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
@@ -271,7 +271,7 @@ export default function Dashboard() {
                 
                 {/* Visual Debit Card Brand */}
                 <div className="flex flex-col items-end shrink-0 hidden sm:flex">
-                  <span className="text-[10px] text-white/40 font-semibold tracking-widest uppercase">FiTrack</span>
+                  <span className="text-[10px] text-white/70 font-semibold tracking-widest uppercase">FiTrack</span>
                 </div>
               </div>
             </div>
@@ -280,7 +280,7 @@ export default function Dashboard() {
           {/* Income Card (Opsi A: Pisah & Perjelas Label) */}
           <div className="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-3xl p-4 md:p-lg border border-premium-border shadow-premium flex flex-col justify-between min-h-[160px] md:min-h-[220px]">
             <div className="flex justify-between items-center gap-2">
-              <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 shrink-0">
+              <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-700 shrink-0">
                 <span className="material-symbols-outlined">south_west</span>
               </div>
               <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-premium-border whitespace-nowrap">
@@ -299,7 +299,7 @@ export default function Dashboard() {
           {/* Expense Card */}
           <div className="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-3xl p-4 md:p-lg border border-premium-border shadow-premium flex flex-col justify-between min-h-[160px] md:min-h-[220px]">
             <div className="flex justify-between items-center gap-2">
-              <div className="w-10 h-10 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 shrink-0">
+              <div className="w-10 h-10 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-700 shrink-0">
                 <span className="material-symbols-outlined">north_east</span>
               </div>
               <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant border border-premium-border whitespace-nowrap">
@@ -435,7 +435,7 @@ export default function Dashboard() {
               <p className="text-body-sm text-on-surface-variant">Belum ada target tabungan yang dibuat.</p>
               <Link
                 to="/tabungan"
-                className="px-4 py-2 rounded-xl bg-premium-charcoal text-white text-xs font-bold hover:bg-premium-charcoal/90 transition-colors shrink-0"
+                className="px-4 py-2 rounded-xl border border-outline-variant bg-white text-on-surface text-xs font-semibold hover:bg-surface-container-low transition-colors shrink-0"
               >
                 Buat Target
               </Link>
@@ -464,7 +464,7 @@ export default function Dashboard() {
                           <p className="text-[11px] text-on-surface-variant">{g.kategori}</p>
                         </div>
                       </div>
-                      <span className={`text-xs font-bold shrink-0 ${isDone ? 'text-emerald-600' : 'text-on-surface'}`}>
+                      <span className={`text-xs font-bold shrink-0 ${isDone ? 'text-emerald-700' : 'text-on-surface'}`}>
                         {percent}%
                       </span>
                     </div>
@@ -528,14 +528,14 @@ export default function Dashboard() {
                     axisLine={false} 
                     tickLine={false} 
                     interval={0}
-                    tick={{ fill: '#9CA3AF', fontSize: 11, fontWeight: 600 }}
+                    tick={{ fill: '#59625d', fontSize: 11, fontWeight: 600 }}
                     dy={8}
                   />
                   <YAxis 
                     yAxisId="left" 
                     orientation="left" 
                     stroke="none"
-                    tick={{ fill: '#9CA3AF', fontSize: 10 }}
+                    tick={{ fill: '#59625d', fontSize: 10 }}
                     tickFormatter={(val) => {
                       if (val === 0) return '0';
                       if (val >= 1_000_000) {
