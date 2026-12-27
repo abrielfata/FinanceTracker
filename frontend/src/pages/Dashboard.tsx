@@ -215,7 +215,7 @@ export default function Dashboard() {
   return (
     <>
       <Header title="Dashboard keuangan" />
-      <main className="px-4 sm:px-6 md:px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in w-full min-w-0">
+      <main className="px-4 sm:px-6 md:px-xl pt-4 md:pt-5 pb-xxl max-w-[1280px] mx-auto animate-fade-in w-full min-w-0">
         
         {/* Month Selector & Add Action */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-lg gap-4 relative z-20">
@@ -532,7 +532,7 @@ export default function Dashboard() {
                     <div>
                       <div className="h-2 w-full bg-[#eceee9] rounded-full overflow-hidden mb-1.5">
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-700' : 'bg-[#2f6f5e]'}`}
+                          className={`h-full rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-700' : 'bg-[#003527]'}`}
                           style={{ width: `${percent}%` }}
                         />
                       </div>

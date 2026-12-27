@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Header from '../components/layout/Header';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -47,6 +47,26 @@ const CATEGORY_ICONS: Record<string, string> = {
   Lainnya: 'star',
 };
 
+const CARD_THEMES = [
+  {
+    bg: 'from-[#1b3a32] via-[#265246] to-[#3f6f60]',
+    barFill: 'bg-[#e6d8b5]',
+  },
+  {
+    bg: 'from-[#263130] via-[#354442] to-[#4f615e]',
+    barFill: 'bg-[#cddbd4]',
+  },
+  {
+    bg: 'from-[#1f3b40] via-[#2c5259] to-[#446d74]',
+    barFill: 'bg-[#d6e4e5]',
+  },
+];
+
+const COMPLETED_CARD_THEME = {
+  bg: 'from-[#0f4c3a] via-[#1c6650] to-[#327e66]',
+  barFill: 'bg-[#b9e6d3]',
+};
+
 const getMonthlyPlan = (goal: SavingGoal) => {
   if (!goal.targetBulan || !/^\d{4}-\d{2}$/.test(goal.targetBulan)) return null;
   const remaining = Math.max(0, goal.targetNominal - goal.terkumpulNominal);
@@ -71,6 +91,8 @@ export default function SavingGoals() {
   const [goals, setGoals] = useState<SavingGoal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterTab, setFilterTab] = useState<FilterTab>('semua');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const touchStartX = useRef<number | null>(null);
 
   // Modal State Form
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -271,6 +293,38 @@ export default function SavingGoals() {
     return goals;
   }, [goals, filterTab]);
 
+  const safeActiveIndex =
+    filteredGoals.length === 0 ? 0 : Math.min(activeIndex, filteredGoals.length - 1);
+  const selectedGoal = filteredGoals[safeActiveIndex] ?? null;
+
+  useEffect(() => {
+    if (activeIndex >= filteredGoals.length && filteredGoals.length > 0) {
+      setActiveIndex(filteredGoals.length - 1);
+    }
+  }, [activeIndex, filteredGoals.length]);
+
+  const handleSelectPrev = () => {
+    if (filteredGoals.length <= 1) return;
+    setActiveIndex((prev) => (prev - 1 + filteredGoals.length) % filteredGoals.length);
+  };
+
+  const handleSelectNext = () => {
+    if (filteredGoals.length <= 1) return;
+    setActiveIndex((prev) => (prev + 1) % filteredGoals.length);
+  };
+
+  const handleDeckTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleDeckTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (deltaX < -45) handleSelectNext();
+    else if (deltaX > 45) handleSelectPrev();
+  };
+
   // Quick-amount options for active modal goal
   const quickAmounts = useMemo(() => {
     if (!activeGoal) return [];
@@ -307,14 +361,11 @@ export default function SavingGoals() {
 
   return (
     <>
-      <Header
-        title="Target Tabungan"
-        subtitle="Rencanakan dan wujudkan impian finansial masa depan"
-      />
+      <Header title="Target Tabungan" />
 
-      <main className="px-4 sm:px-6 md:px-xl py-6 max-w-[1280px] mx-auto space-y-6 animate-fade-in w-full">
+      <main className="px-4 sm:px-6 md:px-xl py-4 max-w-[1280px] mx-auto space-y-4 animate-fade-in w-full">
         {/* Ringkasan Banner — Soft & Simple */}
-        <div className="p-5 sm:p-6 md:p-7 rounded-3xl bg-surface-container-lowest border border-gray-200 shadow-premium flex flex-col md:flex-row justify-between items-start md:items-center gap-5 w-full">
+        <div className="px-5 py-4 sm:px-6 sm:py-5 rounded-3xl bg-surface-container-lowest border border-gray-200 shadow-premium flex flex-col md:flex-row justify-between items-start md:items-center gap-4 w-full">
           <div className="space-y-2.5 flex-1 w-full min-w-0">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#003527]">
               <span className="material-symbols-outlined text-[16px]">savings</span>
@@ -335,10 +386,10 @@ export default function SavingGoals() {
                     dari {formatRupiah(totalTarget)}
                   </span>
                 </div>
-                <div className="max-w-md space-y-1.5">
+                <div className="max-w-xl space-y-1.5">
                   <div className="w-full h-2 rounded-full bg-[#eceee9] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#2f6f5e] transition-all duration-500"
+                      className="h-full rounded-full bg-[#003527] transition-all duration-500"
                       style={{ width: `${overallPercentage}%` }}
                     />
                   </div>
@@ -374,7 +425,7 @@ export default function SavingGoals() {
                   onClick={() => setFilterTab(tab.id)}
                   className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 border ${
                     isActive
-                      ? 'bg-[#eef3f0] text-[#003527] border-[#cfe0d7]'
+                      ? 'bg-[#eef3f0] text-[#003527] border-gray-200'
                       : 'bg-transparent text-on-surface-variant border-transparent hover:bg-gray-200/60'
                   }`}
                 >
@@ -392,12 +443,11 @@ export default function SavingGoals() {
           </div>
         )}
 
-        {/* List Saving Goals Grid */}
+        {/* List Saving Goals — Vertical Stacked Card Deck + Detail Panel */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[1, 2, 3].map((n) => (
-              <Skeleton key={n} className="h-56 rounded-3xl border border-gray-200" />
-            ))}
+          <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-7 items-start">
+            <Skeleton className="w-[252px] h-[372px] rounded-[28px] mx-auto lg:mx-0" />
+            <Skeleton className="h-[310px] rounded-3xl border border-gray-200" />
           </div>
         ) : goals.length === 0 ? (
           <div className="text-center py-14 bg-surface-container-lowest rounded-3xl border border-gray-200 p-8">
@@ -416,7 +466,7 @@ export default function SavingGoals() {
               Buat Target Pertama
             </button>
           </div>
-        ) : filteredGoals.length === 0 ? (
+        ) : filteredGoals.length === 0 || !selectedGoal ? (
           <div className="text-center py-12 bg-surface-container-lowest rounded-3xl border border-gray-200 p-8">
             <p className="text-sm text-on-surface-variant">
               {filterTab === 'tercapai'
@@ -425,168 +475,375 @@ export default function SavingGoals() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredGoals.map((goal) => {
-              const percent = Math.min(100, Math.round((goal.terkumpulNominal / goal.targetNominal) * 100));
-              const isDone = percent >= 100;
-              const monthlyPlan = getMonthlyPlan(goal);
+          <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-7 items-center lg:items-start">
+            {/* LEFT: Jago-inspired Vertical Stacked Card Deck */}
+            <div className="flex flex-col items-center">
+              <div className="w-full max-w-[300px] mb-2 flex items-center justify-between px-0.5">
+                <p className="text-xs font-medium text-on-surface-variant truncate">
+                  {selectedGoal.nama}
+                </p>
+                {filteredGoals.length > 1 && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleSelectPrev}
+                      aria-label="Kartu sebelumnya"
+                      className="w-7 h-7 rounded-full border border-gray-200 bg-white hover:bg-[#eef3f0] text-on-surface flex items-center justify-center transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">chevron_left</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSelectNext}
+                      aria-label="Kartu berikutnya"
+                      className="w-7 h-7 rounded-full border border-gray-200 bg-white hover:bg-[#eef3f0] text-on-surface flex items-center justify-center transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    </button>
+                  </div>
+                )}
+              </div>
 
-              return (
-                <div
-                  key={goal.id}
-                  className={`p-5 sm:p-6 rounded-3xl border transition-colors flex flex-col justify-between gap-5 ${
-                    isDone
-                      ? 'bg-[#f6fbf8] border-emerald-200'
-                      : 'bg-surface-container-lowest border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <div className="space-y-4">
-                    {/* Header Card */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                            isDone
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-[#eef3f0] text-[#003527]'
-                          }`}
+              {/* Stacked Cards Stage */}
+              <div
+                onTouchStart={handleDeckTouchStart}
+                onTouchEnd={handleDeckTouchEnd}
+                className={`relative h-[372px] w-full max-w-[300px] select-none ${
+                  filteredGoals.length === 1 ? 'flex justify-center' : ''
+                }`}
+              >
+                {filteredGoals.map((goal, idx) => {
+                  const total = filteredGoals.length;
+                  const offset = (idx - safeActiveIndex + total) % total;
+                  const isFront = offset === 0;
+                  const isVisible = offset <= 2;
+                  if (!isVisible) return null;
+
+                  const percent = Math.min(100, Math.round((goal.terkumpulNominal / goal.targetNominal) * 100));
+                  const isDone = percent >= 100;
+                  const theme = isDone ? COMPLETED_CARD_THEME : CARD_THEMES[idx % CARD_THEMES.length];
+
+                  const translateX = total === 1 ? 0 : offset * 42;
+                  const scale = offset === 0 ? 1 : offset === 1 ? 0.91 : 0.83;
+                  const zIndex = 30 - offset * 10;
+
+                  return (
+                    <button
+                      key={goal.id}
+                      type="button"
+                      onClick={() => !isFront && setActiveIndex(idx)}
+                      aria-label={isFront ? `${goal.nama} aktif` : `Pilih kartu ${goal.nama}`}
+                      style={{
+                        transform: `translateX(${translateX}px) scale(${scale})`,
+                        zIndex,
+                      }}
+                      className={`absolute top-0 ${
+                        total === 1 ? 'left-1/2 -ml-[126px]' : 'left-0'
+                      } w-[252px] h-[372px] rounded-[26px] overflow-hidden text-left transition-all duration-500 ease-out origin-center ${
+                        isFront
+                          ? `bg-gradient-to-br ${theme.bg} shadow-[0_20px_36px_-16px_rgba(0,53,39,0.42)] cursor-default`
+                          : 'bg-gradient-to-br from-[#8c948f] to-[#747c78] shadow-md cursor-pointer hover:brightness-105'
+                      }`}
+                    >
+                      {/* Minimal ambient glow on active card */}
+                      {isFront && (
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 252 372"
+                          fill="none"
+                          className="pointer-events-none absolute inset-0 w-full h-full"
                         >
-                          <span className="material-symbols-outlined text-[20px]">
+                          <circle cx="212" cy="46" r="100" fill="white" fillOpacity="0.06" />
+                          <path
+                            d="M-10 318C68 292 178 292 264 322V382H-10V318Z"
+                            fill="black"
+                            fillOpacity="0.16"
+                          />
+                        </svg>
+                      )}
+
+                      {/* Peeking rear card: clean minimal edge label (no sliced text) */}
+                      {!isFront && (
+                        <div className="relative z-10 h-full p-5 flex flex-col justify-between items-end text-white/75">
+                          <span className="material-symbols-outlined text-[18px]">
+                            contactless
+                          </span>
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] [writing-mode:vertical-rl] rotate-180 truncate max-h-[160px]">
+                            {goal.nama}
+                          </span>
+                          <span className="material-symbols-outlined text-[16px]">
                             {isDone ? 'check_circle' : goal.ikon || 'savings'}
                           </span>
                         </div>
-                        <div className="min-w-0">
-                          <h3 className="font-headline font-semibold text-on-surface text-base leading-snug truncate">
-                            {goal.nama}
-                          </h3>
-                          <p className="text-xs text-on-surface-variant">
-                            {goal.kategori}
-                          </p>
-                        </div>
-                      </div>
+                      )}
 
-                      {/* Subtle Action Icons */}
-                      <div className="flex items-center gap-0.5 shrink-0">
-                        <button
-                          onClick={() => handleOpenEdit(goal)}
-                          className="p-1.5 rounded-lg text-on-surface-variant hover:bg-gray-100 hover:text-on-surface transition-colors"
-                          title="Edit"
-                          aria-label={`Edit ${goal.nama}`}
-                        >
-                          <span className="material-symbols-outlined text-[18px]">edit</span>
-                        </button>
-                        <button
-                          onClick={() => setDeleteId(goal.id)}
-                          className="p-1.5 rounded-lg text-on-surface-variant hover:bg-red-50 hover:text-error transition-colors"
-                          title="Hapus"
-                          aria-label={`Hapus ${goal.nama}`}
-                        >
-                          <span className="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      </div>
+                      {/* Front Card Content */}
+                      {isFront && (
+                        <div className="relative z-10 h-full p-6 flex flex-col justify-between text-white">
+                          {/* Top: Brand/Category + EMV Chip & NFC */}
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="font-headline text-xl font-bold tracking-tight leading-none">
+                                FiTrack
+                              </p>
+                              <p className="text-[11px] font-medium text-white/85 mt-1 tracking-wide">
+                                {goal.kategori}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 pt-0.5">
+                              {/* Metallic EMV Chip */}
+                              <div
+                                aria-hidden="true"
+                                className="w-9 h-7 rounded-md border border-white/40 bg-gradient-to-br from-gray-100 via-gray-300 to-gray-400 flex flex-col justify-between p-1"
+                              >
+                                <div className="flex justify-between gap-0.5 h-1/2 border-b border-gray-500/40">
+                                  <span className="flex-1 border-r border-gray-500/40" />
+                                  <span className="flex-1" />
+                                </div>
+                                <div className="flex justify-between gap-0.5 h-1/2">
+                                  <span className="flex-1 border-r border-gray-500/40" />
+                                  <span className="flex-1" />
+                                </div>
+                              </div>
+                              <span className="material-symbols-outlined text-[18px] text-white/90">
+                                contactless
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Middle-Right: Goal Name & Status */}
+                          <div className="flex justify-end">
+                            <div className="text-right max-w-[180px]">
+                              <p className="text-xs font-bold uppercase tracking-wider leading-snug text-white">
+                                {goal.nama}
+                              </p>
+                              <p className="text-[11px] font-medium text-white/85 mt-1 tabular-nums">
+                                {isDone ? 'Tercapai' : `${percent}% terkumpul`}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Bottom: Progress & Card Balance */}
+                          <div className="space-y-2.5">
+                            <div className="w-full h-1.5 rounded-full bg-white/25 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${theme.barFill}`}
+                                style={{ width: `${percent}%` }}
+                              />
+                            </div>
+                            <div className="flex items-end justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-[10px] uppercase tracking-wider text-white/85">
+                                  Saldo
+                                </p>
+                                <p className="font-headline text-lg font-bold leading-tight tabular-nums truncate">
+                                  {formatRupiah(goal.terkumpulNominal)}
+                                </p>
+                              </div>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/95 shrink-0">
+                                <span className="material-symbols-outlined text-[14px]">
+                                  {isDone ? 'check_circle' : goal.ikon || 'savings'}
+                                </span>
+                                Tabungan
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Below-card quick summary line */}
+              <div className="w-full max-w-[252px] mt-3 flex items-center justify-between gap-2 px-0.5 self-start lg:ml-0 mx-auto">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="material-symbols-outlined text-[17px] text-[#003527] shrink-0">
+                    {selectedGoal.ikon || 'savings'}
+                  </span>
+                  <span className="text-xs text-on-surface-variant truncate">
+                    {selectedGoal.nama}
+                  </span>
+                </div>
+                <span className="text-xs font-bold text-on-surface tabular-nums shrink-0">
+                  {formatRupiah(selectedGoal.terkumpulNominal)}
+                </span>
+              </div>
+            </div>
+
+            {/* RIGHT: Active Card Detail & Actions Panel */}
+            {(() => {
+              const goal = selectedGoal;
+              const percent = Math.min(100, Math.round((goal.terkumpulNominal / goal.targetNominal) * 100));
+              const isDone = percent >= 100;
+              const monthlyPlan = getMonthlyPlan(goal);
+              const remaining = Math.max(0, goal.targetNominal - goal.terkumpulNominal);
+
+              return (
+                <div className="w-full bg-surface-container-lowest rounded-3xl border border-gray-200 shadow-premium p-5 sm:p-6 space-y-5">
+                  {/* Detail Header */}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-[#003527]">
+                        {goal.kategori}
+                      </span>
+                      <h3 className="font-headline text-2xl font-bold text-on-surface mt-0.5 leading-snug">
+                        {goal.nama}
+                      </h3>
+                      {goal.catatan && (
+                        <p className="text-sm text-on-surface-variant mt-0.5">
+                          {goal.catatan}
+                        </p>
+                      )}
                     </div>
 
-                    {/* Nominal */}
-                    <div className="space-y-0.5">
-                      <p className="font-headline text-2xl font-bold text-on-surface tabular-nums">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(goal)}
+                        className="p-2 rounded-xl text-on-surface-variant hover:bg-gray-100 hover:text-on-surface transition-colors"
+                        title="Edit"
+                        aria-label={`Edit ${goal.nama}`}
+                      >
+                        <span className="material-symbols-outlined text-[19px]">edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteId(goal.id)}
+                        className="p-2 rounded-xl text-on-surface-variant hover:bg-red-50 hover:text-error transition-colors"
+                        title="Hapus"
+                        aria-label={`Hapus ${goal.nama}`}
+                      >
+                        <span className="material-symbols-outlined text-[19px]">delete</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Key Numbers — Spacious 2-tier layout (no crowding on large Rupiah) */}
+                  <div className="space-y-3 py-3.5 border-y border-gray-100">
+                    <div>
+                      <p className="text-xs text-on-surface-variant mb-0.5">Terkumpul</p>
+                      <p className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tabular-nums leading-tight">
                         {formatRupiah(goal.terkumpulNominal)}
                       </p>
-                      <p className="text-xs text-on-surface-variant tabular-nums">
-                        dari {formatRupiah(goal.targetNominal)}
-                      </p>
                     </div>
-
-                    {/* Progress Bar */}
-                    <div className="space-y-1.5">
-                      <div className="w-full h-2 rounded-full bg-[#eceee9] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            isDone ? 'bg-emerald-700' : 'bg-[#2f6f5e]'
-                          }`}
-                          style={{ width: `${percent}%` }}
-                        />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-xs text-on-surface-variant mb-0.5">Target</p>
+                        <p className="font-body text-sm sm:text-base font-bold text-on-surface tabular-nums">
+                          {formatRupiah(goal.targetNominal)}
+                        </p>
                       </div>
-                      <div className="flex justify-between items-center text-xs">
-                        <span className={isDone ? 'font-semibold text-emerald-800' : 'font-semibold text-on-surface'}>
-                          {isDone ? 'Tercapai' : `${percent}%`}
-                        </span>
-                        <span className="text-on-surface-variant tabular-nums">
-                          {isDone
-                            ? 'Target terpenuhi'
-                            : `Sisa ${formatRupiahCompact(Math.max(0, goal.targetNominal - goal.terkumpulNominal))}`}
-                        </span>
+                      <div>
+                        <p className="text-xs text-on-surface-variant mb-0.5">Sisa</p>
+                        <p className="font-body text-sm sm:text-base font-bold text-[#003527] tabular-nums">
+                          {isDone ? 'Lunas' : formatRupiah(remaining)}
+                        </p>
                       </div>
                     </div>
+                  </div>
 
-                    {/* Target Month & Recommendation */}
-                    {goal.targetBulan && /^\d{4}-\d{2}$/.test(goal.targetBulan) && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-gray-100 text-xs">
+                  {/* Progress & Target Date */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={`font-semibold ${isDone ? 'text-emerald-800' : 'text-on-surface'}`}>
+                        {isDone ? 'Target tercapai' : `${percent}% tercapai`}
+                      </span>
+                      {goal.targetBulan && /^\d{4}-\d{2}$/.test(goal.targetBulan) && (
                         <span className="text-on-surface-variant flex items-center gap-1">
                           <span className="material-symbols-outlined text-[14px]">event</span>
                           {NAMA_BULAN[Number(goal.targetBulan.split('-')[1]) - 1]} {goal.targetBulan.split('-')[0]}
                         </span>
-                        {monthlyPlan?.status === 'ontrack' && (
-                          <span className="text-[#003527] font-medium">
-                            {formatRupiahCompact(monthlyPlan.perMonth)}/bln · {monthlyPlan.monthsLeft} bln
-                          </span>
-                        )}
-                        {monthlyPlan?.status === 'overdue' && (
-                          <span className="text-error font-medium">
-                            Target terlewat
-                          </span>
-                        )}
-                      </div>
+                      )}
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-[#eceee9] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          isDone ? 'bg-emerald-700' : 'bg-[#003527]'
+                        }`}
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                    {monthlyPlan?.status === 'ontrack' && (
+                      <p className="text-xs text-[#003527] font-medium">
+                        Saran setor {formatRupiahCompact(monthlyPlan.perMonth)}/bulan ({monthlyPlan.monthsLeft} bulan lagi).
+                      </p>
                     )}
-
-                    {goal.catatan && (
-                      <p className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed">
-                        {goal.catatan}
+                    {monthlyPlan?.status === 'overdue' && (
+                      <p className="text-xs text-error font-medium">
+                        Target waktu sudah terlewat — sesuaikan target bulan jika perlu.
                       </p>
                     )}
                   </div>
 
-                  {/* Card Actions: Soft primary + quiet secondary */}
+                  {/* Actions */}
                   {isDone ? (
-                    <div className="flex items-center gap-2 pt-1">
+                    <div className="flex items-center gap-3">
                       <button
+                        type="button"
                         onClick={() => handleOpenTx(goal, 'withdraw')}
                         disabled={goal.terkumpulNominal <= 0}
-                        className="flex-1 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                        className="flex-1 py-2.5 px-5 rounded-xl bg-emerald-100 hover:bg-emerald-200/80 border border-emerald-200 text-emerald-800 font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                       >
-                        <span className="material-symbols-outlined text-[17px]">outbox</span>
+                        <span className="material-symbols-outlined text-[18px]">outbox</span>
                         Tarik dana
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleOpenTx(goal, 'deposit')}
-                        title="Tambah setoran lagi"
-                        aria-label={`Tambah setoran ${goal.nama}`}
-                        className="px-3 py-2.5 rounded-xl hover:bg-emerald-100/60 text-on-surface-variant hover:text-[#003527] font-medium text-xs flex items-center justify-center transition-colors"
+                        className="px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-on-surface-variant hover:text-on-surface font-medium text-sm flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <span className="material-symbols-outlined text-[18px]">add</span>
+                        Setor
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 pt-1">
+                    <div className="flex items-center gap-3">
                       <button
+                        type="button"
                         onClick={() => handleOpenTx(goal, 'deposit')}
-                        className="flex-1 py-2.5 rounded-xl bg-[#eef3f0] hover:bg-[#e0ebe5] text-[#003527] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                        className="flex-1 py-2.5 px-5 rounded-xl bg-[#e3ede7] hover:bg-[#d5e5dc] border border-[#c6dad0] text-[#003527] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[17px]">add</span>
-                        Setor
+                        <span className="material-symbols-outlined text-[18px]">add</span>
+                        Setor tabungan
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleOpenTx(goal, 'withdraw')}
                         disabled={goal.terkumpulNominal <= 0}
-                        className="px-3.5 py-2.5 rounded-xl hover:bg-gray-100 text-on-surface-variant hover:text-on-surface font-medium text-xs flex items-center justify-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={goal.terkumpulNominal <= 0 ? 'Belum ada saldo untuk ditarik' : 'Tarik dana tabungan'}
+                        className="px-5 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-on-surface-variant hover:text-on-surface font-medium text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Tarik
                       </button>
                     </div>
                   )}
+
+                  {/* Quick Card Selector Pills */}
+                  {filteredGoals.length > 1 && (
+                    <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
+                      {filteredGoals.map((g, idx) => {
+                        const isSelected = idx === safeActiveIndex;
+                        return (
+                          <button
+                            key={g.id}
+                            type="button"
+                            onClick={() => setActiveIndex(idx)}
+                            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
+                              isSelected
+                                ? 'bg-[#eef3f0] text-[#003527] border-gray-200 font-semibold'
+                                : 'bg-white text-on-surface-variant border-gray-200 hover:bg-gray-50'
+                            }`}
+                          >
+                            {g.nama}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
-            })}
+            })()}
           </div>
         )}
       </main>

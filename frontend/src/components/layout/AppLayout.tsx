@@ -25,7 +25,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
   return (
     <div className="flex bg-[#F7F6F0] min-h-screen w-full max-w-[100vw] overflow-x-hidden">
       <Sidebar />
-      <main id="main-content" role="main" className="flex-1 min-w-0 md:ml-[260px] min-h-screen pb-28 sm:pb-24 md:pb-xxl">
+      <main
+        id="main-content"
+        role="main"
+        className="flex-1 min-w-0 md:ml-[260px] min-h-[100dvh] pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-xxl"
+      >
         {children}
       </main>
       <MobileNav />
