@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useDismiss } from '../../hooks/useDismiss';
 import { getSiklusDateRange, parseDateParts } from '../../utils/helpers';
 
 interface DateRangeFilterProps {
@@ -24,24 +25,7 @@ export default function DateRangeFilter({ startDate, endDate, onChange, label }:
     setTempEnd(endDate);
   }, [startDate, endDate]);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
+  useDismiss(dropdownRef, () => setIsOpen(false), isOpen);
 
   const formatShortDate = (dateString: string) => {
     if (!dateString) return '';

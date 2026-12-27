@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useDismiss } from '../../hooks/useDismiss';
 import NotificationDropdown from './NotificationDropdown';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { useNavigate, Link } from 'react-router-dom';
@@ -19,25 +20,7 @@ export default function Header({ title, children }: HeaderProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  // Handle click outside to close dropdown
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsDropdownOpen(false);
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setIsDropdownOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
+  useDismiss(dropdownRef, () => setIsDropdownOpen(false), isDropdownOpen);
 
   const handleLogout = async () => {
     await api.post('/auth/logout').catch(() => {});

@@ -78,20 +78,15 @@ function formatCountdown(totalSeconds: number): string {
 }
 
 function parseRetryAfterSeconds(headers: Record<string, unknown> | undefined): number {
-  const retryAfter = headers?.['retry-after'];
-  if (retryAfter !== undefined) {
-    const asNumber = Number(retryAfter);
+  const raw = headers?.['retry-after'] ?? headers?.['ratelimit-reset'];
+  if (raw !== undefined) {
+    const asNumber = Number(raw);
     if (Number.isFinite(asNumber) && asNumber > 0) return Math.min(Math.ceil(asNumber), 900);
-    const asDate = Date.parse(String(retryAfter));
+    const asDate = Date.parse(String(raw));
     if (!Number.isNaN(asDate)) {
       const diffSec = Math.ceil((asDate - Date.now()) / 1000);
       if (diffSec > 0) return Math.min(diffSec, 900);
     }
-  }
-  const rateLimitReset = headers?.['ratelimit-reset'];
-  if (rateLimitReset !== undefined) {
-    const asNumber = Number(rateLimitReset);
-    if (Number.isFinite(asNumber) && asNumber > 0) return Math.min(Math.ceil(asNumber), 900);
   }
   return 900;
 }
@@ -186,6 +181,11 @@ export default function Login() {
     setLoginError(null);
     setIsLoading(true);
 
+    const showError = (info: LoginErrorState, toastMsg = info.title) => {
+      setLoginError(info);
+      toast.error(toastMsg, { id: 'login-error', position: 'bottom-center' });
+    };
+
     try {
       const response = await api.post('/auth/login', { email: cleanEmail, password: data.password });
       setAuth(response.data.user, response.data.accessToken);
@@ -196,38 +196,33 @@ export default function Login() {
       const payload: ApiErrorPayload = err?.response?.data || {};
 
       if (err?.code === 'ECONNABORTED') {
-        const info: LoginErrorState = {
+        showError({
           code: 'TIMEOUT',
           title: 'Server lama merespons',
           hint: 'Bukan salah akun Anda — tunggu sebentar lalu coba lagi.',
           tone: 'warning',
           fields: [],
-        };
-        setLoginError(info);
-        toast.error(info.title, { id: 'login-error', position: 'bottom-center' });
+        });
       } else if (!err?.response) {
-        const info: LoginErrorState = {
+        showError({
           code: 'NETWORK_ERROR',
           title: 'Tidak ada koneksi ke server',
           hint: 'Cek koneksi internet Anda lalu coba lagi.',
           tone: 'warning',
           fields: [],
-        };
-        setLoginError(info);
-        toast.error(info.title, { id: 'login-error', position: 'bottom-center' });
+        });
       } else if (status === 400) {
         const fieldErrors = payload.fieldErrors || {};
-        const flagged: LoginField[] = [];
-        (['email', 'password'] as LoginField[]).forEach((field) => {
-          if (fieldErrors[field]) {
-            flagged.push(field);
-            setError(field, { type: 'server', message: fieldErrors[field] });
-          }
+        const flagged = (['email', 'password'] as LoginField[]).filter((field) => {
+          if (!fieldErrors[field]) return false;
+          setError(field, { type: 'server', message: fieldErrors[field] });
+          return true;
         });
         if (flagged[0]) {
           setFocus(flagged[0]);
+          toast.error(payload.message || 'Data belum valid', { id: 'login-error', position: 'bottom-center' });
         } else {
-          setLoginError({
+          showError({
             code: 'VALIDATION_ERROR',
             title: payload.message || 'Data belum valid',
             hint: 'Periksa kembali email dan password Anda.',
@@ -235,12 +230,11 @@ export default function Login() {
             fields: [],
           });
         }
-        toast.error(payload.message || 'Data belum valid', { id: 'login-error', position: 'bottom-center' });
       } else if (status === 401) {
         const serverFields = (payload.fields || ['email', 'password']).filter(
           (f): f is LoginField => f === 'email' || f === 'password'
         );
-        setLoginError({
+        showError({
           code: 'INVALID_CREDENTIALS',
           title: 'Email atau password salah',
           hint: 'Cek ejaan email dan password (gunakan ikon mata).',
@@ -248,38 +242,31 @@ export default function Login() {
           fields: serverFields.length > 0 ? serverFields : ['email', 'password'],
           registerEmail: cleanEmail,
         });
-        toast.error('Email atau password salah', { id: 'login-error', position: 'bottom-center' });
       } else if (status === 429) {
         setCooldownSeconds(parseRetryAfterSeconds(err?.response?.headers));
-        const info: LoginErrorState = {
+        showError({
           code: 'RATE_LIMITED',
           title: 'Terlalu banyak percobaan',
           hint: 'Tunggu sampai hitung mundur selesai lalu coba lagi.',
           tone: 'warning',
           fields: [],
-        };
-        setLoginError(info);
-        toast.error(info.title, { id: 'login-error', position: 'bottom-center' });
+        });
       } else if (status && status >= 500) {
-        const info: LoginErrorState = {
+        showError({
           code: 'SERVER_ERROR',
           title: `Server sedang gangguan (${status})`,
           hint: 'Bukan salah akun Anda — coba lagi beberapa saat.',
           tone: 'warning',
           fields: [],
-        };
-        setLoginError(info);
-        toast.error(info.title, { id: 'login-error', position: 'bottom-center' });
+        });
       } else {
-        const info: LoginErrorState = {
+        showError({
           code: 'UNKNOWN_ERROR',
           title: payload.message || 'Gagal masuk',
           hint: status ? `Kode ${status}. Muat ulang halaman lalu coba lagi.` : 'Coba lagi beberapa saat.',
           tone: 'error',
           fields: [],
-        };
-        setLoginError(info);
-        toast.error(info.title, { id: 'login-error', position: 'bottom-center' });
+        });
       }
     } finally {
       setIsLoading(false);
