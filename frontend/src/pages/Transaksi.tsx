@@ -203,7 +203,7 @@ export default function Transaksi() {
   return (
     <>
       <Header title="Riwayat Transaksi" />
-      <main className="px-4 sm:px-6 md:px-xl pt-lg pb-xxl max-w-[1280px] mx-auto animate-fade-in">
+      <main className="px-4 sm:px-6 md:px-xl pt-4 md:pt-5 pb-xxl max-w-[1280px] mx-auto animate-fade-in w-full min-w-0">
         
         {/* Actions & Filters */}
         <div className="flex flex-col gap-4 mb-lg relative z-20">
@@ -240,8 +240,8 @@ export default function Transaksi() {
             </div>
           </div>
 
-          {/* Bottom Row: Filters */}
-          <div className="flex flex-wrap items-center gap-3">
+          {/* Bottom Row: Filters — horizontal swipeable row on mobile, wrapping visible on desktop */}
+          <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 sm:gap-3 overflow-x-auto sm:overflow-visible no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 sm:pb-0">
             <DateRangeFilter 
               startDate={startDate}
               endDate={endDate}
@@ -301,18 +301,35 @@ export default function Transaksi() {
               ))}
             </div>
           ) : processedData.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-[300px] text-center">
+            <div className="flex flex-col items-center justify-center h-[300px] text-center px-4">
               <div className="w-16 h-16 bg-surface-container-low rounded-full flex items-center justify-center text-on-surface-variant mb-4">
                 <span className="material-symbols-outlined text-3xl">receipt_long</span>
               </div>
-              <h3 className="font-headline text-headline-md text-on-surface mb-2">Data tidak ditemukan</h3>
+              <h3 className="font-headline text-headline-md text-on-surface mb-2">Belum ada transaksi</h3>
               <p className="text-body-sm text-on-surface-variant max-w-[300px]">
-                {searchQuery ? 'Coba ubah kata kunci pencarianmu.' : 'Catat pengeluaran dan pemasukan kamu bulan ini.'}
+                {searchQuery
+                  ? 'Coba ubah kata kunci pencarianmu.'
+                  : 'Belum ada transaksi di rentang tanggal ini.'}
               </p>
               {!searchQuery && (
-                <button onClick={handleOpenAdd} className="mt-6 text-primary font-bold text-body-sm hover:underline">
-                  Tambah sekarang
-                </button>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                  <button onClick={handleOpenAdd} className="text-primary font-bold text-body-sm hover:underline">
+                    Tambah sekarang
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prevRef = new Date(startDate + 'T00:00:00');
+                      prevRef.setDate(prevRef.getDate() - 1);
+                      const prev = getSiklusDateRange(siklusTgl, prevRef);
+                      setStartDate(prev.start);
+                      setEndDate(prev.end);
+                    }}
+                    className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-on-surface-variant hover:text-on-surface hover:bg-gray-50 text-xs font-semibold transition-colors"
+                  >
+                    Lihat siklus lalu
+                  </button>
+                </div>
               )}
             </div>
           ) : (
@@ -335,15 +352,15 @@ export default function Transaksi() {
                             <span className="material-symbols-outlined">{KATEGORI_ICON[t.kategori] || 'category'}</span>
                           </div>
                           <div>
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
                               <p className="font-body text-body-md font-bold text-on-surface leading-tight">{t.kategori}</p>
                               {t.jenis === 'pengeluaran' && (
                                 t.isBudgeted !== false ? (
-                                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100/80 text-emerald-800 border border-emerald-200">
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100/80 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
                                     Budget
                                   </span>
                                 ) : (
-                                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-gray-100 text-gray-600 border border-gray-200">
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-gray-100 text-gray-600 border border-gray-200 whitespace-nowrap shrink-0">
                                     Non-Budget
                                   </span>
                                 )

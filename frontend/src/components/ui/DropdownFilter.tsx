@@ -34,13 +34,13 @@ export default function DropdownFilter({ options, value, onChange, label }: Drop
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative shrink-0" ref={dropdownRef}>
       {label && (
         <p className="font-body text-body-sm text-on-surface-variant mb-1">{label}</p>
       )}
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-2 text-body-sm font-medium border px-4 py-2 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-primary/20 whitespace-nowrap shadow-sm ${
+        className={`shrink-0 flex items-center gap-2 text-body-sm font-medium border px-3.5 py-2.5 sm:px-4 sm:py-2 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-[#003527]/15 whitespace-nowrap shadow-sm ${
           isOpen 
             ? 'bg-primary-fixed/10 border-primary/30 text-primary' 
             : 'bg-surface-container-lowest border-outline-variant text-on-surface hover:bg-surface-container-low'
@@ -53,21 +53,28 @@ export default function DropdownFilter({ options, value, onChange, label }: Drop
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 mt-2 min-w-[160px] max-w-[calc(100vw-2rem)] bg-surface-container-lowest rounded-2xl shadow-premium border border-premium-border overflow-hidden animate-fade-in py-2 z-50">
-          {options.map((o) => (
-            <button
-              key={o.value}
-              onClick={() => handleSelect(o.value)}
-              className={`w-full text-left px-4 py-2.5 text-body-md font-medium transition-colors hover:bg-surface-container-low ${
-                value === o.value 
-                  ? 'text-primary bg-primary-fixed/10' 
-                  : 'text-on-surface'
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setIsOpen(false)}
+            className="sm:hidden fixed inset-0 bg-black/30 backdrop-blur-[1px] z-40"
+          />
+          <div className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:bottom-auto sm:inset-x-auto sm:absolute sm:left-0 sm:mt-2 sm:min-w-[180px] max-h-[60dvh] overflow-y-auto bg-surface-container-lowest rounded-2xl shadow-2xl sm:shadow-premium border border-gray-200 animate-fade-in py-2 z-50">
+            {options.map((o) => (
+              <button
+                key={o.value}
+                onClick={() => handleSelect(o.value)}
+                className={`w-full text-left px-4 py-3 sm:py-2.5 text-body-md font-medium transition-colors hover:bg-surface-container-low ${
+                  value === o.value 
+                    ? 'text-primary bg-[#eef3f0] font-semibold' 
+                    : 'text-on-surface'
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
