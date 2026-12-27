@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Header from '../components/layout/Header';
 import api from '../lib/axios';
 import { formatRupiah, formatTanggal, getSiklusDateRange, getCycleBulanTahunFromRange, KATEGORI_ICON } from '../utils/helpers';
@@ -74,9 +74,34 @@ export default function Dashboard() {
   const [startDate, setStartDate] = useState(() => getSiklusDateRange(siklusTgl).start);
   const [endDate, setEndDate] = useState(() => getSiklusDateRange(siklusTgl).end);
 
+  const goalsScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateGoalsScrollState = useCallback(() => {
+    const el = goalsScrollRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
   useEffect(() => {
     fetchSummary();
   }, [startDate, endDate]);
+
+  useEffect(() => {
+    updateGoalsScrollState();
+    window.addEventListener('resize', updateGoalsScrollState);
+    return () => window.removeEventListener('resize', updateGoalsScrollState);
+  }, [data?.savingGoalsSummary?.topGoals?.length, updateGoalsScrollState]);
+
+  const scrollGoals = (direction: -1 | 1) => {
+    goalsScrollRef.current?.scrollBy({ left: direction * 306, behavior: 'smooth' });
+  };
 
   const fetchSummary = async () => {
     setIsLoading(true);
@@ -411,8 +436,8 @@ export default function Dashboard() {
 
         </div>
 
-        {/* Target Tabungan Widget */}
-        <div className="bg-surface-container-lowest rounded-3xl p-6 md:p-lg border border-premium-border shadow-premium mt-lg">
+        {/* Target Tabungan Widget (Featured Picks Carousel) */}
+        <div className="bg-surface-container-lowest rounded-3xl p-6 md:p-lg border border-gray-200 shadow-premium mt-lg">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
             <div>
               <h3 className="font-headline text-headline-sm text-on-surface flex items-center gap-2">
@@ -425,13 +450,37 @@ export default function Dashboard() {
                   : 'Pantau progres dana darurat & impianmu.'}
               </p>
             </div>
-            <Link to="/tabungan" className="text-body-sm font-bold text-on-surface hover:text-primary transition-colors">
-              Kelola tabungan
-            </Link>
+            <div className="flex items-center gap-3">
+              {(canScrollLeft || canScrollRight) && (
+                <div className="hidden sm:flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => scrollGoals(-1)}
+                    disabled={!canScrollLeft}
+                    aria-label="Geser tabungan ke kiri"
+                    className="w-8 h-8 rounded-full border border-gray-200 bg-white text-on-surface hover:bg-[#eef3f0] hover:text-[#003527] flex items-center justify-center transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollGoals(1)}
+                    disabled={!canScrollRight}
+                    aria-label="Geser tabungan ke kanan"
+                    className="w-8 h-8 rounded-full border border-gray-200 bg-white text-on-surface hover:bg-[#eef3f0] hover:text-[#003527] flex items-center justify-center transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                  </button>
+                </div>
+              )}
+              <Link to="/tabungan" className="text-body-sm font-bold text-on-surface hover:text-primary transition-colors">
+                Kelola tabungan
+              </Link>
+            </div>
           </div>
 
           {!data.savingGoalsSummary || data.savingGoalsSummary.topGoals.length === 0 ? (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container-low/60 border border-premium-border">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container-low/60 border border-gray-200">
               <p className="text-body-sm text-on-surface-variant">Belum ada target tabungan yang dibuat.</p>
               <Link
                 to="/tabungan"
@@ -441,7 +490,11 @@ export default function Dashboard() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div
+              ref={goalsScrollRef}
+              onScroll={updateGoalsScrollState}
+              className="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1"
+            >
               {data.savingGoalsSummary.topGoals.map((g) => {
                 const percent = g.targetNominal > 0 ? Math.min(100, Math.round((g.terkumpulNominal / g.targetNominal) * 100)) : 0;
                 const isDone = g.isCompleted || percent >= 100;
@@ -449,7 +502,7 @@ export default function Dashboard() {
                   <Link
                     key={g.id}
                     to="/tabungan"
-                    className={`p-4 rounded-2xl border transition-colors flex flex-col justify-between gap-3 ${
+                    className={`w-[260px] sm:w-[290px] shrink-0 snap-start p-4 rounded-2xl border transition-colors flex flex-col justify-between gap-3 ${
                       isDone
                         ? 'bg-[#f6fbf8] border-emerald-200 hover:border-emerald-300'
                         : 'bg-white border-gray-200 hover:border-gray-300'
