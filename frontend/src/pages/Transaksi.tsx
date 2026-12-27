@@ -385,14 +385,20 @@ export default function Transaksi() {
                           </p>
                           
                           <div className="flex items-center gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button 
+                            <button
+                              type="button"
                               onClick={() => handleOpenEdit(t)}
+                              aria-label={`Edit transaksi ${t.kategori}`}
+                              title="Edit"
                               className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
                             >
                               <span className="material-symbols-outlined text-[20px]">edit</span>
                             </button>
-                            <button 
+                            <button
+                              type="button"
                               onClick={() => setDeleteId(t.id)}
+                              aria-label={`Hapus transaksi ${t.kategori}`}
+                              title="Hapus"
                               className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-error transition-colors"
                             >
                               <span className="material-symbols-outlined text-[20px]">delete</span>

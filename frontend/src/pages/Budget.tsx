@@ -25,6 +25,7 @@ interface BudgetItem {
 export default function Budget() {
   const [budgetList, setBudgetList] = useState<BudgetItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   
   const { user } = useAuthStore();
   const siklusTgl = user?.siklusTgl || 26;
@@ -51,6 +52,7 @@ export default function Budget() {
 
   const fetchBudget = async (forceSkipAutoCopy: boolean = false) => {
     setIsLoading(true);
+    setFetchError(null);
     try {
       const isCleared = forceSkipAutoCopy || localStorage.getItem(getClearedKey(bulan, tahun)) === '1';
       const res = await api.get('/budget', {
@@ -64,7 +66,9 @@ export default function Budget() {
       });
       setBudgetList(res.data.data);
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Gagal mengambil data budget');
+      const msg = error.response?.data?.message || 'Gagal mengambil data budget';
+      setFetchError(msg);
+      toast.error(msg);
       console.error('Failed to fetch budget', error);
     } finally {
       setIsLoading(false);
@@ -141,8 +145,8 @@ export default function Budget() {
       <main className="px-4 sm:px-6 md:px-xl pt-4 md:pt-5 pb-xxl max-w-[1280px] mx-auto animate-fade-in">
         
         {/* Actions & Filters */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-lg gap-4 relative z-20">
-          <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center mb-5 gap-3 relative z-20">
+          <div className="flex flex-wrap items-center gap-3">
             <DateRangeFilter 
               startDate={startDate}
               endDate={endDate}
@@ -157,126 +161,184 @@ export default function Budget() {
           </div>
 
           <button
+            type="button"
             onClick={handleOpenAdd}
-            className="bg-premium-charcoal text-white px-5 py-2.5 rounded-xl font-body text-body-sm font-medium flex items-center gap-2 hover:bg-premium-charcoal/90 transition-colors shadow-sm w-full md:w-auto justify-center"
+            className="bg-premium-charcoal text-white px-5 py-2.5 rounded-xl font-body text-body-sm font-medium flex items-center gap-2 hover:bg-premium-charcoal/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 transition-colors shadow-sm w-full sm:w-auto justify-center"
           >
             <span className="material-symbols-outlined text-[20px]">add</span>
             Atur Budget
           </button>
         </div>
 
-        {/* List */}
-        <div className="bg-surface-container-lowest rounded-3xl p-4 sm:p-lg border border-premium-border shadow-premium min-h-[400px]">
-          {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="p-5 border border-premium-border rounded-2xl space-y-4">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
-                    <div className="flex-1 space-y-2">
-                      <Skeleton className="w-2/3 h-4" />
-                      <Skeleton className="w-1/2 h-3" />
-                    </div>
+        {/* Content */}
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-surface-container-lowest p-5 border border-premium-border rounded-2xl shadow-premium space-y-4">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="w-2/3 h-4" />
+                    <Skeleton className="w-1/2 h-3" />
                   </div>
-                  <div className="space-y-2 pt-2">
-                    <div className="flex justify-between">
-                      <Skeleton className="w-16 h-3" />
-                      <Skeleton className="w-24 h-4" />
-                    </div>
-                    <div className="flex justify-between">
-                      <Skeleton className="w-24 h-3" />
-                      <Skeleton className="w-24 h-4" />
-                    </div>
+                </div>
+                <div className="space-y-2 pt-2">
+                  <div className="flex justify-between">
+                    <Skeleton className="w-24 h-5" />
+                    <Skeleton className="w-10 h-4" />
                   </div>
                   <Skeleton className="w-full h-2 rounded-full" />
                 </div>
-              ))}
-            </div>
-          ) : budgetList.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-[300px] text-center">
-              <div className="w-16 h-16 bg-surface-container-low rounded-full flex items-center justify-center text-on-surface-variant mb-4">
-                <span className="material-symbols-outlined text-3xl">account_balance_wallet</span>
+                <div className="pt-3 border-t border-gray-100 flex justify-between items-center">
+                  <Skeleton className="w-28 h-3.5" />
+                  <div className="flex gap-1.5">
+                    <Skeleton className="w-8 h-8 rounded-full" />
+                    <Skeleton className="w-8 h-8 rounded-full" />
+                  </div>
+                </div>
               </div>
-              <h3 className="font-headline text-headline-md text-on-surface mb-2">Belum ada budget</h3>
-              <p className="text-body-sm text-on-surface-variant max-w-[300px]">
-                Buat batasan pengeluaran tiap kategori agar keuanganmu lebih terkontrol.
-              </p>
-              <button onClick={handleOpenAdd} className="mt-6 text-primary font-bold text-body-sm hover:underline">
-                Atur sekarang
-              </button>
+            ))}
+          </div>
+        ) : fetchError ? (
+          <div className="bg-surface-container-lowest rounded-3xl px-6 py-14 border border-premium-border shadow-premium flex flex-col items-center justify-center text-center">
+            <div className="w-14 h-14 bg-error-container/60 rounded-full flex items-center justify-center text-error mb-4">
+              <span className="material-symbols-outlined text-3xl">error_outline</span>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
+            <h3 className="font-headline text-headline-md text-on-surface mb-2">Gagal memuat budget</h3>
+            <p className="text-body-sm text-on-surface-variant max-w-[340px]">
+              {fetchError}
+            </p>
+            <button
+              type="button"
+              onClick={() => fetchBudget()}
+              className="mt-5 px-5 py-2.5 rounded-xl border border-outline-variant text-on-surface text-body-sm font-medium hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors"
+            >
+              Coba lagi
+            </button>
+          </div>
+        ) : budgetList.length === 0 ? (
+          <div className="bg-surface-container-lowest rounded-3xl px-6 py-14 border border-premium-border shadow-premium flex flex-col items-center justify-center text-center">
+            <div className="w-14 h-14 bg-surface-container-low rounded-full flex items-center justify-center text-on-surface-variant mb-4">
+              <span className="material-symbols-outlined text-3xl">account_balance_wallet</span>
+            </div>
+            <h3 className="font-headline text-headline-md text-on-surface mb-2">Belum ada budget</h3>
+            <p className="text-body-sm text-on-surface-variant max-w-[320px]">
+              Buat batasan pengeluaran tiap kategori agar keuanganmu lebih terkontrol pada siklus ini.
+            </p>
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="mt-5 text-primary font-bold text-body-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded"
+            >
+              Atur sekarang
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {budgetList.map((b) => {
-                const persen = getBudgetPersen(b.terpakai, b.nominal);
-                let progressColor = 'bg-primary';
-                if (persen >= 100) progressColor = 'bg-error';
-                else if (persen >= 75) progressColor = 'bg-orange-500';
+                const rawPersen = b.nominal > 0 ? Math.round((b.terpakai / b.nominal) * 100) : 0;
+                const barPersen = getBudgetPersen(b.terpakai, b.nominal);
+                const sisa = b.nominal - b.terpakai;
+                const isOver = b.nominal > 0 && b.terpakai > b.nominal;
+                const isFull = b.nominal > 0 && b.terpakai === b.nominal;
+                const isWarning = !isOver && !isFull && rawPersen >= 75;
+
+                const progressColor = isOver ? 'bg-error' : isFull || isWarning ? 'bg-orange-500' : 'bg-primary';
+                const statusTextColor = isOver ? 'text-error' : isFull || isWarning ? 'text-orange-700' : 'text-primary';
+                const cardBorder = isOver
+                  ? 'border-error/35 hover:border-error/55'
+                  : isFull || isWarning
+                    ? 'border-orange-300/80 hover:border-orange-400'
+                    : 'border-premium-border hover:border-primary/25';
 
                 return (
-                  <div 
-                    key={b.id} 
-                    className="group border border-premium-border rounded-2xl p-5 hover:border-premium-border hover:shadow-sm hover:bg-surface-container-lowest/50 transition-all flex flex-col justify-between"
+                  <article
+                    key={b.id}
+                    className={`group bg-surface-container-lowest border ${cardBorder} rounded-2xl p-5 shadow-premium hover:shadow-premium-md transition-all flex flex-col h-full`}
                   >
-                    <div>
-                      <div className="flex justify-between items-start mb-4">
-                        <div className="flex items-center gap-3 min-w-0 pr-2">
-                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${KATEGORI_COLOR[b.kategori] || KATEGORI_COLOR['Lainnya']}`}>
-                            <span className="material-symbols-outlined text-[20px]">{KATEGORI_ICON[b.kategori] || 'category'}</span>
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="font-body text-body-md font-bold text-on-surface truncate">{b.kategori}</h4>
-                            {b.deskripsi && (
-                              <p className="text-xs text-on-surface-variant italic mt-0.5 line-clamp-1" title={b.deskripsi}>
-                                {b.deskripsi}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center gap-1 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                          <button 
+                    {/* Header: full width title (no action crowding) */}
+                    <div className="flex items-start gap-3 mb-5 min-h-[44px]">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${KATEGORI_COLOR[b.kategori] || KATEGORI_COLOR['Lainnya']}`}>
+                        <span className="material-symbols-outlined text-[20px]">{KATEGORI_ICON[b.kategori] || 'category'}</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h4 className="font-body text-body-md font-bold text-on-surface leading-snug break-words">
+                          {b.kategori}
+                        </h4>
+                        {b.deskripsi && (
+                          <p className="text-xs text-on-surface-variant mt-0.5 line-clamp-1" title={b.deskripsi}>
+                            {b.deskripsi}
+                          </p>
+                        )}
+                      </div>
+                      {(isOver || isFull || isWarning) && (
+                        <span
+                          className={`shrink-0 text-[11px] font-bold px-2 py-1 rounded-lg ${
+                            isOver ? 'text-error bg-error-container/60' : 'text-orange-700 bg-orange-100'
+                          }`}
+                        >
+                          {isOver ? 'Melebihi' : isFull ? 'Penuh' : 'Hampir habis'}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Metrics & Progress (aligned at bottom across cards) */}
+                    <div className="mt-auto">
+                      <div className="flex items-baseline justify-between gap-2 mb-0.5">
+                        <p className="font-body text-lg font-bold text-on-surface tabular-nums">
+                          {formatRupiah(b.terpakai)}
+                        </p>
+                        <span className={`text-xs font-bold tabular-nums shrink-0 ${statusTextColor}`}>
+                          {rawPersen}%
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 mb-3 text-xs text-on-surface-variant">
+                        <span>Terpakai</span>
+                        <span className="tabular-nums">dari {formatRupiah(b.nominal)}</span>
+                      </div>
+
+                      <div className="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${progressColor}`}
+                          style={{ width: `${barPersen}%` }}
+                        />
+                      </div>
+
+                      {/* Footer: Sisa + always-accessible edit/delete actions */}
+                      <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                        <p className="text-xs text-on-surface-variant min-w-0 truncate">
+                          {sisa < 0 ? 'Lebih ' : 'Sisa '}
+                          <span className={`font-bold tabular-nums ${sisa < 0 ? 'text-error' : 'text-on-surface'}`}>
+                            {formatRupiah(Math.abs(sisa))}
+                          </span>
+                        </p>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
                             onClick={() => handleOpenEdit(b)}
-                            className="w-7 h-7 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
+                            aria-label={`Edit budget ${b.kategori}`}
+                            title="Edit"
+                            className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors"
                           >
                             <span className="material-symbols-outlined text-[18px]">edit</span>
                           </button>
-                          <button 
+                          <button
+                            type="button"
                             onClick={() => setDeleteId(b.id)}
-                            className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-error transition-colors"
+                            aria-label={`Hapus budget ${b.kategori}`}
+                            title="Hapus"
+                            className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container/60 hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error/30 transition-colors"
                           >
                             <span className="material-symbols-outlined text-[18px]">delete</span>
                           </button>
                         </div>
                       </div>
-
-                      <div className="flex justify-between items-end mb-2">
-                        <p className="font-body text-body-sm text-on-surface-variant">Terpakai</p>
-                        <p className="font-body text-body-md font-bold text-on-surface">{formatRupiah(b.terpakai)}</p>
-                      </div>
-                      <div className="flex justify-between items-end mb-3">
-                        <p className="font-body text-body-sm text-on-surface-variant">Dari total target</p>
-                        <p className="font-body text-body-md font-bold text-on-surface-variant">{formatRupiah(b.nominal)}</p>
-                      </div>
-
-                      <div className="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
-                        <div 
-                          className={`h-full rounded-full transition-all duration-500 ${progressColor}`} 
-                          style={{ width: `${persen}%` }}
-                        />
-                      </div>
-                      <div className="mt-2 text-right">
-                        <span className={`text-xs font-bold ${persen >= 100 ? 'text-error' : persen >= 75 ? 'text-orange-700' : 'text-primary'}`}>
-                          {persen}%
-                        </span>
-                      </div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </main>
 
       <Modal

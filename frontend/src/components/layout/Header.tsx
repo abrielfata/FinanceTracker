@@ -26,8 +26,17 @@ export default function Header({ title, children }: HeaderProps) {
         setIsDropdownOpen(false);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsDropdownOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -52,9 +61,12 @@ export default function Header({ title, children }: HeaderProps) {
         
         {/* Profile Dropdown Container */}
         <div className="relative" ref={dropdownRef}>
-          <div 
+          <button
+            type="button"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="flex items-center gap-2 cursor-pointer hover:bg-surface-container-low p-1 sm:pr-2 rounded-full transition-colors"
+            aria-expanded={isDropdownOpen}
+            aria-haspopup="menu"
+            className="flex items-center gap-2 cursor-pointer hover:bg-surface-container-low p-1 sm:pr-2 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/25"
           >
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-premium-charcoal text-white flex items-center justify-center font-bold text-xs sm:text-sm shrink-0">
               {user?.nama?.[0]?.toUpperCase() ?? 'U'}
@@ -65,7 +77,7 @@ export default function Header({ title, children }: HeaderProps) {
             <span className={`material-symbols-outlined text-on-surface-variant text-[18px] transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`}>
               expand_more
             </span>
-          </div>
+          </button>
 
           {/* Dropdown Menu */}
           {isDropdownOpen && (

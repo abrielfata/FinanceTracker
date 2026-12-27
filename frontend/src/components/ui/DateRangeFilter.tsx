@@ -30,8 +30,17 @@ export default function DateRangeFilter({ startDate, endDate, onChange, label }:
         setIsOpen(false);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const formatShortDate = (dateString: string) => {
@@ -71,8 +80,11 @@ export default function DateRangeFilter({ startDate, endDate, onChange, label }:
       {label && (
         <p className="font-body text-body-sm text-on-surface-variant mb-1 ml-2">{label}</p>
       )}
-      <button 
+      <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
         className={`shrink-0 flex items-center gap-2 text-body-sm font-medium border px-3.5 py-2.5 sm:px-4 sm:py-2 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-[#003527]/15 whitespace-nowrap shadow-sm ${
           isOpen 
             ? 'bg-primary-fixed/10 border-primary/30 text-primary' 

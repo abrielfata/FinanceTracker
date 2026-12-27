@@ -222,14 +222,20 @@ export default function Tagihan() {
                       
                       {/* Edit/Delete Actions (visible on hover or always on mobile via opacity) */}
                       <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => handleOpenEdit(t)}
+                          aria-label={`Edit tagihan ${t.nama}`}
+                          title="Edit"
                           className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
                         >
                           <span className="material-symbols-outlined text-[20px]">edit</span>
                         </button>
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => setDeleteId(t.id)}
+                          aria-label={`Hapus tagihan ${t.nama}`}
+                          title="Hapus"
                           className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-error transition-colors"
                         >
                           <span className="material-symbols-outlined text-[20px]">delete</span>
