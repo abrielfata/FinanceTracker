@@ -449,34 +449,41 @@ export default function Dashboard() {
                   <Link
                     key={g.id}
                     to="/tabungan"
-                    className="p-4 rounded-2xl border border-outline-variant hover:border-premium-border hover:shadow-sm transition-all flex flex-col justify-between gap-3"
+                    className={`p-4 rounded-2xl border transition-colors flex flex-col justify-between gap-3 ${
+                      isDone
+                        ? 'bg-[#f6fbf8] border-emerald-200 hover:border-emerald-300'
+                        : 'bg-white border-gray-200 hover:border-gray-300'
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
-                          style={{ backgroundColor: g.warna || '#2B6CB0' }}
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                            isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-[#eef3f0] text-[#003527]'
+                          }`}
                         >
-                          <span className="material-symbols-outlined text-[18px]">{g.ikon || 'savings'}</span>
+                          <span className="material-symbols-outlined text-[18px]">
+                            {isDone ? 'check_circle' : g.ikon || 'savings'}
+                          </span>
                         </div>
                         <div className="min-w-0">
-                          <p className="font-body text-body-sm font-bold text-on-surface truncate">{g.nama}</p>
+                          <p className="font-body text-body-sm font-semibold text-on-surface truncate">{g.nama}</p>
                           <p className="text-[11px] text-on-surface-variant">{g.kategori}</p>
                         </div>
                       </div>
-                      <span className={`text-xs font-bold shrink-0 ${isDone ? 'text-emerald-700' : 'text-on-surface'}`}>
+                      <span className={`text-xs font-semibold shrink-0 tabular-nums ${isDone ? 'text-emerald-800' : 'text-on-surface'}`}>
                         {percent}%
                       </span>
                     </div>
 
                     <div>
-                      <div className="h-2 w-full bg-surface-container-high rounded-full overflow-hidden mb-1.5">
+                      <div className="h-2 w-full bg-[#eceee9] rounded-full overflow-hidden mb-1.5">
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                          className={`h-full rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-700' : 'bg-[#2f6f5e]'}`}
                           style={{ width: `${percent}%` }}
                         />
                       </div>
-                      <p className="text-[11px] text-on-surface-variant truncate">
+                      <p className="text-[11px] text-on-surface-variant truncate tabular-nums">
                         {isBalanceHidden ? 'Rp •••••' : formatRupiah(g.terkumpulNominal)} / {formatRupiah(g.targetNominal)}
                       </p>
                     </div>

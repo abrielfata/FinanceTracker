@@ -313,43 +313,55 @@ export default function SavingGoals() {
       />
 
       <main className="px-4 sm:px-6 md:px-xl py-6 max-w-[1280px] mx-auto space-y-6 animate-fade-in w-full">
-        {/* Ringkasan Banner */}
-        <div className="p-5 sm:p-6 md:p-8 rounded-3xl bg-premium-charcoal text-white shadow-premium relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-6 w-full">
-          <div className="space-y-2 relative z-10">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-amber-300 border border-white/10">
-              <span className="material-symbols-outlined text-[16px]">stars</span>
-              Total Progres Tabungan
+        {/* Ringkasan Banner — Soft & Simple */}
+        <div className="p-5 sm:p-6 md:p-7 rounded-3xl bg-surface-container-lowest border border-gray-200 shadow-premium flex flex-col md:flex-row justify-between items-start md:items-center gap-5 w-full">
+          <div className="space-y-2.5 flex-1 w-full min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#003527]">
+              <span className="material-symbols-outlined text-[16px]">savings</span>
+              Total progres tabungan
             </span>
             {isLoading ? (
-              <div className="space-y-2.5 pt-1">
-                <div className="h-9 w-56 rounded-xl bg-white/15 animate-pulse" />
-                <div className="h-4 w-48 rounded-lg bg-white/10 animate-pulse" />
+              <div className="space-y-2.5 pt-0.5">
+                <div className="h-9 w-56 rounded-xl bg-gray-100 animate-pulse" />
+                <div className="h-2.5 w-full max-w-md rounded-full bg-gray-100 animate-pulse" />
               </div>
             ) : (
               <>
-                <h2 className="text-3xl font-black font-headline tracking-tight">
-                  {formatRupiah(totalTerkumpul)}
-                  <span className="text-sm font-normal text-zinc-400 ml-2">dari {formatRupiah(totalTarget)}</span>
-                </h2>
-                <p className="text-xs text-zinc-300">
-                  Kamu sudah mengumpulkan <strong className="text-emerald-400">{overallPercentage}%</strong> dari seluruh rencana impianmu!
-                </p>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h2 className="text-2xl sm:text-3xl font-bold font-headline tracking-tight text-on-surface">
+                    {formatRupiah(totalTerkumpul)}
+                  </h2>
+                  <span className="text-sm text-on-surface-variant">
+                    dari {formatRupiah(totalTarget)}
+                  </span>
+                </div>
+                <div className="max-w-md space-y-1.5">
+                  <div className="w-full h-2 rounded-full bg-[#eceee9] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#2f6f5e] transition-all duration-500"
+                      style={{ width: `${overallPercentage}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-on-surface-variant">
+                    <strong className="font-semibold text-on-surface">{overallPercentage}%</strong> terkumpul dari {goals.length} target tabungan
+                  </p>
+                </div>
               </>
             )}
           </div>
 
           <button
             onClick={handleOpenAdd}
-            className="relative z-10 px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-sm shadow-xl transition-all hover:scale-105 active:scale-95 flex items-center gap-2 shrink-0"
+            className="px-5 py-3 rounded-2xl bg-premium-charcoal hover:bg-[#1F2937]/90 text-white font-semibold text-sm shadow-sm transition-colors flex items-center gap-2 shrink-0"
           >
-            <span className="material-symbols-outlined text-[20px]">add_circle</span>
-            Tambah Target Baru
+            <span className="material-symbols-outlined text-[20px]">add</span>
+            Tambah Target
           </button>
         </div>
 
-        {/* Filter Tabs */}
+        {/* Filter Tabs — Soft */}
         {!isLoading && goals.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {[
               { id: 'semua' as FilterTab, label: 'Semua', count: goals.length },
               { id: 'berjalan' as FilterTab, label: 'Berjalan', count: activeCount },
@@ -360,16 +372,16 @@ export default function SavingGoals() {
                 <button
                   key={tab.id}
                   onClick={() => setFilterTab(tab.id)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 border ${
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 border ${
                     isActive
-                      ? 'bg-premium-charcoal text-white border-premium-charcoal shadow-sm'
-                      : 'bg-surface-container-lowest text-on-surface-variant border-premium-border hover:bg-surface-container-low'
+                      ? 'bg-[#eef3f0] text-[#003527] border-[#cfe0d7]'
+                      : 'bg-transparent text-on-surface-variant border-transparent hover:bg-gray-200/60'
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-surface-container text-on-surface-variant'
+                    className={`text-[11px] tabular-nums ${
+                      isActive ? 'text-[#003527]' : 'text-on-surface-variant'
                     }`}
                   >
                     {tab.count}
@@ -382,38 +394,38 @@ export default function SavingGoals() {
 
         {/* List Saving Goals Grid */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {[1, 2, 3].map((n) => (
-              <Skeleton key={n} className="h-64 rounded-3xl border border-premium-border" />
+              <Skeleton key={n} className="h-56 rounded-3xl border border-gray-200" />
             ))}
           </div>
         ) : goals.length === 0 ? (
-          <div className="text-center py-16 bg-surface-container-lowest rounded-3xl border border-premium-border p-8">
-            <div className="w-16 h-16 rounded-full bg-surface-container-low flex items-center justify-center mx-auto mb-4 text-on-surface-variant">
-              <span className="material-symbols-outlined text-[32px]">savings</span>
+          <div className="text-center py-14 bg-surface-container-lowest rounded-3xl border border-gray-200 p-8">
+            <div className="w-14 h-14 rounded-2xl bg-[#eef3f0] flex items-center justify-center mx-auto mb-4 text-[#003527]">
+              <span className="material-symbols-outlined text-[28px]">savings</span>
             </div>
-            <h3 className="font-headline font-bold text-lg text-on-surface mb-1">Belum Ada Target Tabungan</h3>
+            <h3 className="font-headline font-semibold text-lg text-on-surface mb-1">Belum ada target tabungan</h3>
             <p className="text-on-surface-variant text-sm max-w-sm mx-auto mb-6">
-              Mulai rencanakan tabungan liburan, dana darurat, atau gadget impianmu hari ini.
+              Mulai rencanakan dana darurat, liburan, atau kebutuhan impianmu dengan tenang.
             </p>
             <button
               onClick={handleOpenAdd}
-              className="px-5 py-2.5 rounded-xl border border-outline-variant bg-white text-on-surface font-semibold text-sm hover:bg-surface-container-low transition-colors inline-flex items-center gap-2"
+              className="px-5 py-2.5 rounded-xl border border-gray-300 bg-white text-on-surface font-semibold text-sm hover:bg-gray-50 transition-colors inline-flex items-center gap-2"
             >
               <span className="material-symbols-outlined text-[18px]">add</span>
               Buat Target Pertama
             </button>
           </div>
         ) : filteredGoals.length === 0 ? (
-          <div className="text-center py-12 bg-surface-container-lowest rounded-3xl border border-premium-border p-8">
-            <p className="text-sm font-medium text-on-surface-variant">
+          <div className="text-center py-12 bg-surface-container-lowest rounded-3xl border border-gray-200 p-8">
+            <p className="text-sm text-on-surface-variant">
               {filterTab === 'tercapai'
-                ? 'Belum ada target tabungan yang tercapai. Terus semangat menabung!'
-                : 'Semua target tabunganmu sudah tercapai! 🎉'}
+                ? 'Belum ada target tabungan yang tercapai.'
+                : 'Semua target tabunganmu sudah tercapai.'}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredGoals.map((goal) => {
               const percent = Math.min(100, Math.round((goal.terkumpulNominal / goal.targetNominal) * 100));
               const isDone = percent >= 100;
@@ -422,51 +434,52 @@ export default function SavingGoals() {
               return (
                 <div
                   key={goal.id}
-                  className={`p-6 rounded-3xl bg-surface-container-lowest border transition-all duration-200 shadow-sm flex flex-col justify-between relative overflow-hidden ${
-                    isDone ? 'border-emerald-500/40' : 'border-premium-border hover:shadow-md'
+                  className={`p-5 sm:p-6 rounded-3xl border transition-colors flex flex-col justify-between gap-5 ${
+                    isDone
+                      ? 'bg-[#f6fbf8] border-emerald-200'
+                      : 'bg-surface-container-lowest border-gray-200 hover:border-gray-300'
                   }`}
                 >
-                  {/* Category Accent Stripe Top */}
-                  <div
-                    className="absolute top-0 left-0 right-0 h-1.5"
-                    style={{ backgroundColor: goal.warna || '#2B6CB0' }}
-                  />
-
-                  <div>
+                  <div className="space-y-4">
                     {/* Header Card */}
-                    <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0"
-                          style={{ backgroundColor: goal.warna || '#2B6CB0' }}
+                          className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                            isDone
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-[#eef3f0] text-[#003527]'
+                          }`}
                         >
-                          <span className="material-symbols-outlined text-[24px]">
-                            {goal.ikon || 'savings'}
+                          <span className="material-symbols-outlined text-[20px]">
+                            {isDone ? 'check_circle' : goal.ikon || 'savings'}
                           </span>
                         </div>
                         <div className="min-w-0">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-md">
-                            {goal.kategori}
-                          </span>
-                          <h3 className="font-headline font-bold text-on-surface text-base mt-0.5 leading-snug truncate">
+                          <h3 className="font-headline font-semibold text-on-surface text-base leading-snug truncate">
                             {goal.nama}
                           </h3>
+                          <p className="text-xs text-on-surface-variant">
+                            {goal.kategori}
+                          </p>
                         </div>
                       </div>
 
-                      {/* Action Menu */}
-                      <div className="flex items-center gap-1 shrink-0">
+                      {/* Subtle Action Icons */}
+                      <div className="flex items-center gap-0.5 shrink-0">
                         <button
                           onClick={() => handleOpenEdit(goal)}
-                          className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors"
+                          className="p-1.5 rounded-lg text-on-surface-variant hover:bg-gray-100 hover:text-on-surface transition-colors"
                           title="Edit"
+                          aria-label={`Edit ${goal.nama}`}
                         >
                           <span className="material-symbols-outlined text-[18px]">edit</span>
                         </button>
                         <button
                           onClick={() => setDeleteId(goal.id)}
-                          className="p-1.5 rounded-lg text-error hover:bg-error-container/20 transition-colors"
+                          className="p-1.5 rounded-lg text-on-surface-variant hover:bg-red-50 hover:text-error transition-colors"
                           title="Hapus"
+                          aria-label={`Hapus ${goal.nama}`}
                         >
                           <span className="material-symbols-outlined text-[18px]">delete</span>
                         </button>
@@ -474,98 +487,99 @@ export default function SavingGoals() {
                     </div>
 
                     {/* Nominal */}
-                    <div className="space-y-1 mb-4">
-                      <div className="flex justify-between items-baseline">
-                        <span className="text-xs text-on-surface-variant">Terkumpul:</span>
-                        <span className="text-xs text-on-surface-variant">Target: {formatRupiah(goal.targetNominal)}</span>
-                      </div>
-                      <p className="font-headline text-xl font-extrabold text-on-surface">
+                    <div className="space-y-0.5">
+                      <p className="font-headline text-2xl font-bold text-on-surface tabular-nums">
                         {formatRupiah(goal.terkumpulNominal)}
+                      </p>
+                      <p className="text-xs text-on-surface-variant tabular-nums">
+                        dari {formatRupiah(goal.targetNominal)}
                       </p>
                     </div>
 
-                    {/* Progress Bar Visual */}
-                    <div className="space-y-1.5 mb-4">
-                      <div className="flex justify-between items-center text-xs font-semibold">
-                        <span className={isDone ? 'text-emerald-700' : 'text-on-surface'}>
-                          {isDone ? 'Target Tercapai! 🏆' : `${percent}% Tercapai`}
-                        </span>
-                        <span className="text-on-surface-variant">
-                          Sisa: {formatRupiah(Math.max(0, goal.targetNominal - goal.terkumpulNominal))}
-                        </span>
-                      </div>
-                      <div className="w-full h-3 rounded-full bg-surface-container-low overflow-hidden p-0.5">
+                    {/* Progress Bar */}
+                    <div className="space-y-1.5">
+                      <div className="w-full h-2 rounded-full bg-[#eceee9] overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${
-                            isDone ? 'bg-emerald-500' : 'bg-amber-400'
+                            isDone ? 'bg-emerald-700' : 'bg-[#2f6f5e]'
                           }`}
                           style={{ width: `${percent}%` }}
                         />
                       </div>
+                      <div className="flex justify-between items-center text-xs">
+                        <span className={isDone ? 'font-semibold text-emerald-800' : 'font-semibold text-on-surface'}>
+                          {isDone ? 'Tercapai' : `${percent}%`}
+                        </span>
+                        <span className="text-on-surface-variant tabular-nums">
+                          {isDone
+                            ? 'Target terpenuhi'
+                            : `Sisa ${formatRupiahCompact(Math.max(0, goal.targetNominal - goal.terkumpulNominal))}`}
+                        </span>
+                      </div>
                     </div>
 
-                    {/* Target Month & Recommendation Pill */}
+                    {/* Target Month & Recommendation */}
                     {goal.targetBulan && /^\d{4}-\d{2}$/.test(goal.targetBulan) && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <p className="text-xs text-on-surface-variant flex items-center gap-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-gray-100 text-xs">
+                        <span className="text-on-surface-variant flex items-center gap-1">
                           <span className="material-symbols-outlined text-[14px]">event</span>
                           {NAMA_BULAN[Number(goal.targetBulan.split('-')[1]) - 1]} {goal.targetBulan.split('-')[0]}
-                        </p>
+                        </span>
                         {monthlyPlan?.status === 'ontrack' && (
-                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            Saran: {formatRupiahCompact(monthlyPlan.perMonth)}/bln ({monthlyPlan.monthsLeft} bln)
+                          <span className="text-[#003527] font-medium">
+                            {formatRupiahCompact(monthlyPlan.perMonth)}/bln · {monthlyPlan.monthsLeft} bln
                           </span>
                         )}
                         {monthlyPlan?.status === 'overdue' && (
-                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-error-container/40 text-error border border-error/20">
-                            Target waktu terlewat
+                          <span className="text-error font-medium">
+                            Target terlewat
                           </span>
                         )}
                       </div>
                     )}
 
                     {goal.catatan && (
-                      <p className="text-xs text-on-surface-variant italic mb-4 line-clamp-2">
-                        "{goal.catatan}"
+                      <p className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed">
+                        {goal.catatan}
                       </p>
                     )}
                   </div>
 
-                  {/* Card Actions: 1 primary-tinted action + 1 quiet secondary action */}
+                  {/* Card Actions: Soft primary + quiet secondary */}
                   {isDone ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 pt-1">
                       <button
                         onClick={() => handleOpenTx(goal, 'withdraw')}
                         disabled={goal.terkumpulNominal <= 0}
-                        className="flex-1 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                        className="flex-1 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                       >
-                        <span className="material-symbols-outlined text-[18px]">outbox</span>
-                        Tarik / Gunakan Dana
+                        <span className="material-symbols-outlined text-[17px]">outbox</span>
+                        Tarik dana
                       </button>
                       <button
                         onClick={() => handleOpenTx(goal, 'deposit')}
                         title="Tambah setoran lagi"
-                        className="px-3 py-2.5 rounded-xl hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface font-medium text-xs flex items-center justify-center transition-colors"
+                        aria-label={`Tambah setoran ${goal.nama}`}
+                        className="px-3 py-2.5 rounded-xl hover:bg-emerald-100/60 text-on-surface-variant hover:text-[#003527] font-medium text-xs flex items-center justify-center transition-colors"
                       >
                         <span className="material-symbols-outlined text-[18px]">add</span>
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 pt-1">
                       <button
                         onClick={() => handleOpenTx(goal, 'deposit')}
-                        className="flex-1 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                        className="flex-1 py-2.5 rounded-xl bg-[#eef3f0] hover:bg-[#e0ebe5] text-[#003527] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[18px] text-emerald-700">add_circle</span>
+                        <span className="material-symbols-outlined text-[17px]">add</span>
                         Setor
                       </button>
                       <button
                         onClick={() => handleOpenTx(goal, 'withdraw')}
                         disabled={goal.terkumpulNominal <= 0}
-                        className="px-3.5 py-2.5 rounded-xl hover:bg-surface-container-low text-on-surface-variant hover:text-rose-600 font-medium text-xs flex items-center justify-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-3.5 py-2.5 rounded-xl hover:bg-gray-100 text-on-surface-variant hover:text-on-surface font-medium text-xs flex items-center justify-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         title={goal.terkumpulNominal <= 0 ? 'Belum ada saldo untuk ditarik' : 'Tarik dana tabungan'}
                       >
-                        <span className="material-symbols-outlined text-[18px]">remove_circle_outline</span>
                         Tarik
                       </button>
                     </div>
