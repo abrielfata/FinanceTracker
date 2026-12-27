@@ -9,61 +9,61 @@ export default {
     extend: {
       colors: {
         // Emerald Editorial — Primary
-        primary: 'var(--primary)',
-        'primary-container': 'var(--primary-container)',
-        'on-primary': 'var(--on-primary)',
-        'on-primary-container': 'var(--on-primary-container)',
-        'inverse-primary': 'var(--inverse-primary)',
+        primary: 'rgb(var(--primary) / <alpha-value>)',
+        'primary-container': 'rgb(var(--primary-container) / <alpha-value>)',
+        'on-primary': 'rgb(var(--on-primary) / <alpha-value>)',
+        'on-primary-container': 'rgb(var(--on-primary-container) / <alpha-value>)',
+        'inverse-primary': 'rgb(var(--inverse-primary) / <alpha-value>)',
         'primary-fixed': '#b0f0d6',
         'primary-fixed-dim': '#95d3ba',
 
         // Surface
-        surface: 'var(--surface)',
-        'surface-dim': 'var(--surface-variant)',
-        'surface-bright': 'var(--surface)',
-        'surface-container-lowest': 'var(--surface-container-lowest)',
-        'surface-container-low': 'var(--surface-container-low)',
-        'surface-container': 'var(--surface-container)',
-        'surface-container-high': 'var(--surface-container-high)',
-        'surface-container-highest': 'var(--surface-variant)',
-        'surface-variant': 'var(--surface-variant)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        'surface-dim': 'rgb(var(--surface-variant) / <alpha-value>)',
+        'surface-bright': 'rgb(var(--surface) / <alpha-value>)',
+        'surface-container-lowest': 'rgb(var(--surface-container-lowest) / <alpha-value>)',
+        'surface-container-low': 'rgb(var(--surface-container-low) / <alpha-value>)',
+        'surface-container': 'rgb(var(--surface-container) / <alpha-value>)',
+        'surface-container-high': 'rgb(var(--surface-container-high) / <alpha-value>)',
+        'surface-container-highest': 'rgb(var(--surface-variant) / <alpha-value>)',
+        'surface-variant': 'rgb(var(--surface-variant) / <alpha-value>)',
 
         // On Surface
-        'on-surface': 'var(--on-surface)',
-        'on-surface-variant': 'var(--on-surface-variant)',
-        'inverse-surface': 'var(--inverse-surface)',
-        'inverse-on-surface': 'var(--inverse-on-surface)',
+        'on-surface': 'rgb(var(--on-surface) / <alpha-value>)',
+        'on-surface-variant': 'rgb(var(--on-surface-variant) / <alpha-value>)',
+        'inverse-surface': 'rgb(var(--inverse-surface) / <alpha-value>)',
+        'inverse-on-surface': 'rgb(var(--inverse-on-surface) / <alpha-value>)',
 
         // Secondary
-        secondary: 'var(--secondary)',
-        'on-secondary': 'var(--on-surface)',
-        'secondary-container': 'var(--secondary-container)',
-        'on-secondary-container': 'var(--on-surface)',
+        secondary: 'rgb(var(--secondary) / <alpha-value>)',
+        'on-secondary': 'rgb(var(--on-surface) / <alpha-value>)',
+        'secondary-container': 'rgb(var(--secondary-container) / <alpha-value>)',
+        'on-secondary-container': 'rgb(var(--on-surface) / <alpha-value>)',
 
         // Tertiary (Charcoal)
-        tertiary: 'var(--premium-charcoal)',
-        'on-tertiary': 'var(--on-primary)',
-        'tertiary-container': 'var(--premium-charcoal)',
-        'on-tertiary-container': 'var(--on-surface)',
+        tertiary: 'rgb(var(--premium-charcoal) / <alpha-value>)',
+        'on-tertiary': 'rgb(var(--on-primary) / <alpha-value>)',
+        'tertiary-container': 'rgb(var(--premium-charcoal) / <alpha-value>)',
+        'on-tertiary-container': 'rgb(var(--on-surface) / <alpha-value>)',
 
         // Outline
-        outline: 'var(--outline)',
-        'outline-variant': 'var(--outline-variant)',
+        outline: 'rgb(var(--outline) / <alpha-value>)',
+        'outline-variant': 'rgb(var(--outline-variant) / <alpha-value>)',
 
         // Error
-        error: 'var(--error)',
+        error: 'rgb(var(--error) / <alpha-value>)',
         'on-error': '#ffffff',
-        'error-container': 'var(--error-container)',
+        'error-container': 'rgb(var(--error-container) / <alpha-value>)',
         'on-error-container': '#ffffff',
 
         // Background
-        background: 'var(--surface)',
-        'on-background': 'var(--on-surface)',
+        background: 'rgb(var(--surface) / <alpha-value>)',
+        'on-background': 'rgb(var(--on-surface) / <alpha-value>)',
 
         // Custom Premium Colors
-        'premium-charcoal': 'var(--premium-charcoal)',
-        'premium-gold': 'var(--premium-gold)',
-        'premium-border': 'var(--premium-border)',
+        'premium-charcoal': 'rgb(var(--premium-charcoal) / <alpha-value>)',
+        'premium-gold': 'rgb(var(--premium-gold) / <alpha-value>)',
+        'premium-border': 'rgb(var(--premium-border) / <alpha-value>)',
         'premium-green': '#064e3b',
       },
       fontFamily: {

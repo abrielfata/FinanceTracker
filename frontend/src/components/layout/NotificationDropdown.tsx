@@ -29,10 +29,17 @@ export default function NotificationDropdown() {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('fitrack:refresh-notifications', handleRefresh);
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
@@ -49,8 +56,12 @@ export default function NotificationDropdown() {
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <button 
+      <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-label="Notifikasi"
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
         className="relative w-10 h-10 rounded-full border border-premium-border bg-white flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20"
       >
         <span className="material-symbols-outlined">notifications</span>
