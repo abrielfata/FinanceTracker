@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 
 const navItems = [
   { to: '/', icon: 'dashboard', label: 'Dashboard', exact: true },
@@ -9,6 +10,29 @@ const navItems = [
 ];
 
 export default function Sidebar() {
+  const { pathname } = useLocation();
+  const itemRefs = useRef<Array<HTMLLIElement | null>>([]);
+  const [indicator, setIndicator] = useState<{ top: number; height: number } | null>(null);
+
+  const activeIndex = navItems.findIndex((item) =>
+    item.exact ? pathname === item.to : pathname.startsWith(item.to)
+  );
+
+  useEffect(() => {
+    const measure = () => {
+      const el = activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
+      if (el && el.offsetHeight > 0) {
+        setIndicator({ top: el.offsetTop, height: el.offsetHeight });
+      } else {
+        setIndicator(null);
+      }
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [activeIndex]);
+
   return (
     <nav className="hidden md:flex flex-col h-screen fixed left-0 top-0 w-[260px] bg-surface border-r border-premium-border z-20">
       {/* Brand */}
@@ -21,23 +45,48 @@ export default function Sidebar() {
         <p className="px-xl mb-sm text-label-caps text-on-surface-variant uppercase tracking-wider">
           Menu Utama
         </p>
-        <ul className="space-y-1">
-          {navItems.map((item) => (
-            <li key={item.to}>
+        <ul className="relative space-y-1 px-4">
+          {/* Shared sliding active pill */}
+          {indicator && (
+            <span
+              aria-hidden="true"
+              style={{
+                transform: `translateY(${indicator.top}px)`,
+                height: `${indicator.height}px`,
+                transition: 'transform 340ms cubic-bezier(0.32, 0.72, 0, 1), height 240ms ease',
+              }}
+              className="pointer-events-none absolute left-4 right-4 top-0 rounded-xl bg-premium-charcoal shadow-sm motion-reduce:transition-none"
+            />
+          )}
+
+          {navItems.map((item, idx) => (
+            <li
+              key={item.to}
+              ref={(el) => {
+                itemRefs.current[idx] = el;
+              }}
+              className="relative z-10"
+            >
               <NavLink
                 to={item.to}
                 end={item.exact}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 mx-4 my-1 p-3 rounded-xl transition-all duration-200 ${
+                  `group flex items-center gap-3 p-3 rounded-xl transition-colors duration-200 active:scale-[0.98] ${
                     isActive
-                      ? 'bg-premium-charcoal text-white shadow-sm'
+                      ? 'text-white'
                       : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <span className={`material-symbols-outlined ${isActive ? 'filled' : ''}`}>
+                    <span
+                      className={`material-symbols-outlined transition-transform duration-200 motion-reduce:transition-none ${
+                        isActive
+                          ? 'filled scale-105'
+                          : 'group-hover:translate-x-0.5'
+                      }`}
+                    >
                       {item.icon}
                     </span>
                     <span className="font-body font-medium text-body-md">{item.label}</span>
@@ -47,7 +96,6 @@ export default function Sidebar() {
             </li>
           ))}
         </ul>
-
       </div>
     </nav>
   );
