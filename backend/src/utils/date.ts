@@ -6,16 +6,6 @@ export interface DateParts {
   day: number;   // 1-31
 }
 
-/**
- * Formats a Date object into 'YYYY-MM-DD' using local date components.
- */
-export const formatDateString = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
 export const formatDateParts = (year: number, month: number, day: number): string =>
   `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 

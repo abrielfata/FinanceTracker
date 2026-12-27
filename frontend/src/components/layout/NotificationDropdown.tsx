@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../lib/axios';
+import { useDismiss } from '../../hooks/useDismiss';
 
 interface NotificationItem {
   id: string;
@@ -15,6 +16,8 @@ export default function NotificationDropdown() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  useDismiss(dropdownRef, () => setIsOpen(false), isOpen);
+
   useEffect(() => {
     fetchNotifications();
 
@@ -23,23 +26,8 @@ export default function NotificationDropdown() {
       fetchNotifications();
     };
     window.addEventListener('fitrack:refresh-notifications', handleRefresh);
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('fitrack:refresh-notifications', handleRefresh);
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 

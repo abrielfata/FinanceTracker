@@ -27,24 +27,26 @@ type TxMode = 'deposit' | 'withdraw';
 
 const SYNC_TX_STORAGE_KEY = 'fitrack:saving-sync-tx';
 
-const CATEGORY_COLORS: Record<string, string> = {
-  Tabungan: '#2B6CB0',
-  Darurat: '#C53030',
-  Liburan: '#DD6B20',
-  Kendaraan: '#319795',
-  Gadget: '#805AD5',
-  Investasi: '#22543D',
-  Lainnya: '#4A5568',
+const CATEGORIES: Record<string, { color: string; icon: string }> = {
+  Tabungan: { color: '#2B6CB0', icon: 'savings' },
+  Darurat: { color: '#C53030', icon: 'health_and_safety' },
+  Liburan: { color: '#DD6B20', icon: 'flight_takeoff' },
+  Kendaraan: { color: '#319795', icon: 'directions_car' },
+  Gadget: { color: '#805AD5', icon: 'devices' },
+  Investasi: { color: '#22543D', icon: 'trending_up' },
+  Lainnya: { color: '#4A5568', icon: 'star' },
 };
 
-const CATEGORY_ICONS: Record<string, string> = {
-  Tabungan: 'savings',
-  Darurat: 'health_and_safety',
-  Liburan: 'flight_takeoff',
-  Kendaraan: 'directions_car',
-  Gadget: 'devices',
-  Investasi: 'trending_up',
-  Lainnya: 'star',
+const getGoalPercent = (goal: SavingGoal) =>
+  Math.min(100, Math.round((goal.terkumpulNominal / goal.targetNominal) * 100));
+
+const EMPTY_FORM = {
+  nama: '',
+  targetNominal: '',
+  terkumpulNominal: '',
+  targetBulan: '',
+  kategori: 'Tabungan',
+  catatan: '',
 };
 
 const CARD_THEMES = [
@@ -98,12 +100,7 @@ export default function SavingGoals() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [nama, setNama] = useState('');
-  const [targetNominal, setTargetNominal] = useState('');
-  const [terkumpulNominal, setTerkumpulNominal] = useState('');
-  const [targetBulan, setTargetBulan] = useState('');
-  const [kategori, setKategori] = useState('Tabungan');
-  const [catatan, setCatatan] = useState('');
+  const [form, setForm] = useState(EMPTY_FORM);
 
   // Modal State Deposit / Withdraw
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
@@ -141,45 +138,43 @@ export default function SavingGoals() {
 
   const handleOpenAdd = () => {
     setEditingId(null);
-    setNama('');
-    setTargetNominal('');
-    setTerkumpulNominal('');
-    setTargetBulan('');
-    setKategori('Tabungan');
-    setCatatan('');
+    setForm(EMPTY_FORM);
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (goal: SavingGoal) => {
     setEditingId(goal.id);
-    setNama(goal.nama);
-    setTargetNominal(goal.targetNominal.toString());
-    setTerkumpulNominal(goal.terkumpulNominal.toString());
-    setTargetBulan(goal.targetBulan || '');
-    setKategori(goal.kategori);
-    setCatatan(goal.catatan || '');
+    setForm({
+      nama: goal.nama,
+      targetNominal: goal.targetNominal.toString(),
+      terkumpulNominal: goal.terkumpulNominal.toString(),
+      targetBulan: goal.targetBulan || '',
+      kategori: goal.kategori,
+      catatan: goal.catatan || '',
+    });
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    if (!nama.trim()) return toast.error('Nama impian tabungan wajib diisi');
-    const target = Number(targetNominal);
+    if (!form.nama.trim()) return toast.error('Nama impian tabungan wajib diisi');
+    const target = Number(form.targetNominal);
     if (!target || target <= 0) return toast.error('Target nominal harus valid');
     if (target > MAX_NOMINAL) return toast.error('Target nominal melebihi batas maksimum');
-    const initialSaved = Number(terkumpulNominal) || 0;
+    const initialSaved = Number(form.terkumpulNominal) || 0;
     if (initialSaved > MAX_NOMINAL) return toast.error('Nominal terkumpul melebihi batas maksimum');
 
+    const cat = CATEGORIES[form.kategori] || CATEGORIES.Tabungan;
     const payload = {
-      nama: nama.trim(),
+      nama: form.nama.trim(),
       targetNominal: target,
       terkumpulNominal: initialSaved,
-      targetBulan: targetBulan || undefined,
-      kategori,
-      warna: CATEGORY_COLORS[kategori] || '#2B6CB0',
-      ikon: CATEGORY_ICONS[kategori] || 'savings',
-      catatan,
+      targetBulan: form.targetBulan || undefined,
+      kategori: form.kategori,
+      warna: cat.color,
+      ikon: cat.icon,
+      catatan: form.catatan,
     };
 
     setIsSubmitting(true);
@@ -296,12 +291,10 @@ export default function SavingGoals() {
   const safeActiveIndex =
     filteredGoals.length === 0 ? 0 : Math.min(activeIndex, filteredGoals.length - 1);
   const selectedGoal = filteredGoals[safeActiveIndex] ?? null;
-
-  useEffect(() => {
-    if (activeIndex >= filteredGoals.length && filteredGoals.length > 0) {
-      setActiveIndex(filteredGoals.length - 1);
-    }
-  }, [activeIndex, filteredGoals.length]);
+  const selectedPercent = selectedGoal ? getGoalPercent(selectedGoal) : 0;
+  const selectedIsDone = selectedPercent >= 100;
+  const selectedMonthlyPlan = selectedGoal ? getMonthlyPlan(selectedGoal) : null;
+  const selectedRemaining = selectedGoal ? Math.max(0, selectedGoal.targetNominal - selectedGoal.terkumpulNominal) : 0;
 
   const handleSelectPrev = () => {
     if (filteredGoals.length <= 1) return;
@@ -519,7 +512,7 @@ export default function SavingGoals() {
                   const isVisible = offset <= 2;
                   if (!isVisible) return null;
 
-                  const percent = Math.min(100, Math.round((goal.terkumpulNominal / goal.targetNominal) * 100));
+                  const percent = getGoalPercent(goal);
                   const isDone = percent >= 100;
                   const theme = isDone ? COMPLETED_CARD_THEME : CARD_THEMES[idx % CARD_THEMES.length];
 
@@ -673,177 +666,153 @@ export default function SavingGoals() {
             </div>
 
             {/* RIGHT: Active Card Detail & Actions Panel */}
-            {(() => {
-              const goal = selectedGoal;
-              const percent = Math.min(100, Math.round((goal.terkumpulNominal / goal.targetNominal) * 100));
-              const isDone = percent >= 100;
-              const monthlyPlan = getMonthlyPlan(goal);
-              const remaining = Math.max(0, goal.targetNominal - goal.terkumpulNominal);
-
-              return (
-                <div className="w-full bg-surface-container-lowest rounded-3xl border border-gray-200 shadow-premium p-5 sm:p-6 space-y-5">
-                  {/* Detail Header */}
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <span className="text-xs font-semibold text-[#003527]">
-                        {goal.kategori}
-                      </span>
-                      <h3 className="font-headline text-2xl font-bold text-on-surface mt-0.5 leading-snug">
-                        {goal.nama}
-                      </h3>
-                      {goal.catatan && (
-                        <p className="text-sm text-on-surface-variant mt-0.5">
-                          {goal.catatan}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(goal)}
-                        className="p-2 rounded-xl text-on-surface-variant hover:bg-gray-100 hover:text-on-surface transition-colors"
-                        title="Edit"
-                        aria-label={`Edit ${goal.nama}`}
-                      >
-                        <span className="material-symbols-outlined text-[19px]">edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteId(goal.id)}
-                        className="p-2 rounded-xl text-on-surface-variant hover:bg-red-50 hover:text-error transition-colors"
-                        title="Hapus"
-                        aria-label={`Hapus ${goal.nama}`}
-                      >
-                        <span className="material-symbols-outlined text-[19px]">delete</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Key Numbers — Spacious 2-tier layout (no crowding on large Rupiah) */}
-                  <div className="space-y-3 py-3.5 border-y border-gray-100">
-                    <div>
-                      <p className="text-xs text-on-surface-variant mb-0.5">Terkumpul</p>
-                      <p className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tabular-nums leading-tight">
-                        {formatRupiah(goal.terkumpulNominal)}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-xs text-on-surface-variant mb-0.5">Target</p>
-                        <p className="font-body text-sm sm:text-base font-bold text-on-surface tabular-nums">
-                          {formatRupiah(goal.targetNominal)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-on-surface-variant mb-0.5">Sisa</p>
-                        <p className="font-body text-sm sm:text-base font-bold text-[#003527] tabular-nums">
-                          {isDone ? 'Lunas' : formatRupiah(remaining)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Progress & Target Date */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className={`font-semibold ${isDone ? 'text-emerald-800' : 'text-on-surface'}`}>
-                        {isDone ? 'Target tercapai' : `${percent}% tercapai`}
-                      </span>
-                      {goal.targetBulan && /^\d{4}-\d{2}$/.test(goal.targetBulan) && (
-                        <span className="text-on-surface-variant flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[14px]">event</span>
-                          {NAMA_BULAN[Number(goal.targetBulan.split('-')[1]) - 1]} {goal.targetBulan.split('-')[0]}
-                        </span>
-                      )}
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-[#eceee9] overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          isDone ? 'bg-emerald-700' : 'bg-[#003527]'
-                        }`}
-                        style={{ width: `${percent}%` }}
-                      />
-                    </div>
-                    {monthlyPlan?.status === 'ontrack' && (
-                      <p className="text-xs text-[#003527] font-medium">
-                        Saran setor {formatRupiahCompact(monthlyPlan.perMonth)}/bulan ({monthlyPlan.monthsLeft} bulan lagi).
-                      </p>
-                    )}
-                    {monthlyPlan?.status === 'overdue' && (
-                      <p className="text-xs text-error font-medium">
-                        Target waktu sudah terlewat — sesuaikan target bulan jika perlu.
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Actions */}
-                  {isDone ? (
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenTx(goal, 'withdraw')}
-                        disabled={goal.terkumpulNominal <= 0}
-                        className="flex-1 py-2.5 px-5 rounded-xl bg-emerald-100 hover:bg-emerald-200/80 border border-emerald-200 text-emerald-800 font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">outbox</span>
-                        Tarik dana
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenTx(goal, 'deposit')}
-                        className="px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-on-surface-variant hover:text-on-surface font-medium text-sm flex items-center justify-center gap-1.5 transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">add</span>
-                        Setor
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenTx(goal, 'deposit')}
-                        className="flex-1 py-2.5 px-5 rounded-xl bg-[#e3ede7] hover:bg-[#d5e5dc] border border-[#c6dad0] text-[#003527] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">add</span>
-                        Setor tabungan
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenTx(goal, 'withdraw')}
-                        disabled={goal.terkumpulNominal <= 0}
-                        className="px-5 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-on-surface-variant hover:text-on-surface font-medium text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        Tarik
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Quick Card Selector Pills */}
-                  {filteredGoals.length > 1 && (
-                    <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
-                      {filteredGoals.map((g, idx) => {
-                        const isSelected = idx === safeActiveIndex;
-                        return (
-                          <button
-                            key={g.id}
-                            type="button"
-                            onClick={() => setActiveIndex(idx)}
-                            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
-                              isSelected
-                                ? 'bg-[#eef3f0] text-[#003527] border-gray-200 font-semibold'
-                                : 'bg-white text-on-surface-variant border-gray-200 hover:bg-gray-50'
-                            }`}
-                          >
-                            {g.nama}
-                          </button>
-                        );
-                      })}
-                    </div>
+            <div className="w-full bg-surface-container-lowest rounded-3xl border border-gray-200 shadow-premium p-5 sm:p-6 space-y-5">
+              {/* Detail Header */}
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold text-[#003527]">
+                    {selectedGoal.kategori}
+                  </span>
+                  <h3 className="font-headline text-2xl font-bold text-on-surface mt-0.5 leading-snug">
+                    {selectedGoal.nama}
+                  </h3>
+                  {selectedGoal.catatan && (
+                    <p className="text-sm text-on-surface-variant mt-0.5">
+                      {selectedGoal.catatan}
+                    </p>
                   )}
                 </div>
-              );
-            })()}
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(selectedGoal)}
+                    className="p-2 rounded-xl text-on-surface-variant hover:bg-gray-100 hover:text-on-surface transition-colors"
+                    title="Edit"
+                    aria-label={`Edit ${selectedGoal.nama}`}
+                  >
+                    <span className="material-symbols-outlined text-[19px]">edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteId(selectedGoal.id)}
+                    className="p-2 rounded-xl text-on-surface-variant hover:bg-red-50 hover:text-error transition-colors"
+                    title="Hapus"
+                    aria-label={`Hapus ${selectedGoal.nama}`}
+                  >
+                    <span className="material-symbols-outlined text-[19px]">delete</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Key Numbers — Spacious 2-tier layout (no crowding on large Rupiah) */}
+              <div className="space-y-3 py-3.5 border-y border-gray-100">
+                <div>
+                  <p className="text-xs text-on-surface-variant mb-0.5">Terkumpul</p>
+                  <p className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tabular-nums leading-tight">
+                    {formatRupiah(selectedGoal.terkumpulNominal)}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs text-on-surface-variant mb-0.5">Target</p>
+                    <p className="font-body text-sm sm:text-base font-bold text-on-surface tabular-nums">
+                      {formatRupiah(selectedGoal.targetNominal)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-on-surface-variant mb-0.5">Sisa</p>
+                    <p className="font-body text-sm sm:text-base font-bold text-[#003527] tabular-nums">
+                      {selectedIsDone ? 'Lunas' : formatRupiah(selectedRemaining)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Progress & Target Date */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className={`font-semibold ${selectedIsDone ? 'text-emerald-800' : 'text-on-surface'}`}>
+                    {selectedIsDone ? 'Target tercapai' : `${selectedPercent}% tercapai`}
+                  </span>
+                  {selectedGoal.targetBulan && /^\d{4}-\d{2}$/.test(selectedGoal.targetBulan) && (
+                    <span className="text-on-surface-variant flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">event</span>
+                      {NAMA_BULAN[Number(selectedGoal.targetBulan.split('-')[1]) - 1]} {selectedGoal.targetBulan.split('-')[0]}
+                    </span>
+                  )}
+                </div>
+                <div className="w-full h-2 rounded-full bg-[#eceee9] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      selectedIsDone ? 'bg-emerald-700' : 'bg-[#003527]'
+                    }`}
+                    style={{ width: `${selectedPercent}%` }}
+                  />
+                </div>
+                {selectedMonthlyPlan?.status === 'ontrack' && (
+                  <p className="text-xs text-[#003527] font-medium">
+                    Saran setor {formatRupiahCompact(selectedMonthlyPlan.perMonth)}/bulan ({selectedMonthlyPlan.monthsLeft} bulan lagi).
+                  </p>
+                )}
+                {selectedMonthlyPlan?.status === 'overdue' && (
+                  <p className="text-xs text-error font-medium">
+                    Target waktu sudah terlewat — sesuaikan target bulan jika perlu.
+                  </p>
+                )}
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleOpenTx(selectedGoal, selectedIsDone ? 'withdraw' : 'deposit')}
+                  disabled={selectedIsDone && selectedGoal.terkumpulNominal <= 0}
+                  className={`flex-1 py-2.5 px-5 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 ${
+                    selectedIsDone
+                      ? 'bg-emerald-100 hover:bg-emerald-200/80 border-emerald-200 text-emerald-800'
+                      : 'bg-[#e3ede7] hover:bg-[#d5e5dc] border-[#c6dad0] text-[#003527]'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]">
+                    {selectedIsDone ? 'outbox' : 'add'}
+                  </span>
+                  {selectedIsDone ? 'Tarik dana' : 'Setor tabungan'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenTx(selectedGoal, selectedIsDone ? 'deposit' : 'withdraw')}
+                  disabled={!selectedIsDone && selectedGoal.terkumpulNominal <= 0}
+                  className="px-5 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-on-surface-variant hover:text-on-surface font-medium text-sm flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {selectedIsDone && <span className="material-symbols-outlined text-[18px]">add</span>}
+                  {selectedIsDone ? 'Setor' : 'Tarik'}
+                </button>
+              </div>
+
+              {/* Quick Card Selector Pills */}
+              {filteredGoals.length > 1 && (
+                <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
+                  {filteredGoals.map((g, idx) => {
+                    const isSelected = idx === safeActiveIndex;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setActiveIndex(idx)}
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
+                          isSelected
+                            ? 'bg-[#eef3f0] text-[#003527] border-gray-200 font-semibold'
+                            : 'bg-white text-on-surface-variant border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        {g.nama}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>
@@ -866,8 +835,8 @@ export default function SavingGoals() {
               <input
                 type="text"
                 required
-                value={nama}
-                onChange={(e) => setNama(e.target.value)}
+                value={form.nama}
+                onChange={(e) => setForm((f) => ({ ...f, nama: e.target.value }))}
                 placeholder="Contoh: Beli Laptop MacBook Pro"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
               />
@@ -879,8 +848,8 @@ export default function SavingGoals() {
                 <CurrencyInput
                   id="targetNominal"
                   required
-                  value={targetNominal ? Number(targetNominal) : undefined}
-                  onChange={(val) => setTargetNominal(val ? String(val) : '')}
+                  value={form.targetNominal ? Number(form.targetNominal) : undefined}
+                  onChange={(val) => setForm((f) => ({ ...f, targetNominal: val ? String(val) : '' }))}
                   placeholder="20.000.000"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
                 />
@@ -891,8 +860,8 @@ export default function SavingGoals() {
                 </label>
                 <CurrencyInput
                   id="terkumpulNominal"
-                  value={terkumpulNominal ? Number(terkumpulNominal) : undefined}
-                  onChange={(val) => setTerkumpulNominal(val ? String(val) : '')}
+                  value={form.terkumpulNominal ? Number(form.terkumpulNominal) : undefined}
+                  onChange={(val) => setForm((f) => ({ ...f, terkumpulNominal: val ? String(val) : '' }))}
                   placeholder="0"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
                 />
@@ -910,11 +879,11 @@ export default function SavingGoals() {
               <div>
                 <label className="block text-xs font-semibold text-on-surface mb-1">Kategori</label>
                 <select
-                  value={kategori}
-                  onChange={(e) => setKategori(e.target.value)}
+                  value={form.kategori}
+                  onChange={(e) => setForm((f) => ({ ...f, kategori: e.target.value }))}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
                 >
-                  {Object.keys(CATEGORY_COLORS).map((cat) => (
+                  {Object.keys(CATEGORIES).map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
@@ -925,8 +894,8 @@ export default function SavingGoals() {
                 <label className="block text-xs font-semibold text-on-surface mb-1">Target Tercapai (Opsional)</label>
                 <input
                   type="month"
-                  value={targetBulan}
-                  onChange={(e) => setTargetBulan(e.target.value)}
+                  value={form.targetBulan}
+                  onChange={(e) => setForm((f) => ({ ...f, targetBulan: e.target.value }))}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"
                 />
               </div>
@@ -942,8 +911,8 @@ export default function SavingGoals() {
             <div>
               <label className="block text-xs font-semibold text-on-surface mb-1">Catatan / Alasan (Opsional)</label>
               <textarea
-                value={catatan}
-                onChange={(e) => setCatatan(e.target.value)}
+                value={form.catatan}
+                onChange={(e) => setForm((f) => ({ ...f, catatan: e.target.value }))}
                 placeholder="Catatan kecil untuk memotivasi dirimu..."
                 rows={2}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-premium-border bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-[#003527]/15"

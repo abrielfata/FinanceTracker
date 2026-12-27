@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface SearchInputProps {
   value: string;
   onChange: (value: string) => void;
@@ -17,44 +15,33 @@ export default function SearchInput({
   ariaLabel = 'Cari',
   className = '',
 }: SearchInputProps) {
-  const handleReset = (e: React.MouseEvent) => {
-    e.preventDefault();
-    onChange('');
-  };
-
   return (
-    <div className={`slippery-parrot-form ${className}`}>
-      <button type="button" className="search-btn" aria-label="Submit search">
-        <svg width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg" role="img">
-          <path
-            d="M7.667 12.667A5.333 5.333 0 107.667 2a5.333 5.333 0 000 10.667zM14.334 14l-2.9-2.9"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
+    <div
+      className={`group relative w-full min-w-0 h-12 min-h-[48px] flex items-center gap-3 px-4 rounded-2xl bg-white border border-outline-variant shadow-sm transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 ${className}`}
+    >
+      <span className="material-symbols-outlined text-[20px] text-on-surface-variant group-focus-within:text-primary transition-colors shrink-0 pointer-events-none">
+        search
+      </span>
       <input
         id={id}
         type="text"
-        className="search-input-field"
-        placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
         aria-label={ariaLabel}
+        className="flex-1 min-w-0 w-full h-full bg-transparent border-0 outline-none text-base font-medium text-on-surface placeholder:text-on-surface-variant/70"
       />
-      <button
-        type="button"
-        onClick={handleReset}
-        className="reset-btn"
-        aria-label="Clear search"
-        title="Bersihkan pencarian"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          aria-label="Clear search"
+          title="Bersihkan pencarian"
+          className="w-7 h-7 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-black/10 hover:text-on-surface transition-colors shrink-0"
+        >
+          <span className="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      )}
     </div>
   );
 }

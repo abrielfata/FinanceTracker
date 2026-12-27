@@ -38,39 +38,6 @@
     --error-container: 255 218 214;
   }
 
-  .dark {
-    --primary: 149 211 186;
-    --primary-container: 0 82 62;
-    --on-primary: 0 56 41;
-    --on-primary-container: 176 240 214;
-    --inverse-primary: 0 107 81;
-    
-    --surface: 17 20 24;
-    --surface-container-lowest: 12 15 19;
-    --surface-container-low: 25 28 32;
-    --surface-container: 29 32 36;
-    --surface-container-high: 39 42 47;
-    --surface-variant: 64 73 68;
-    
-    --on-surface: 226 226 233;
-    --on-surface-variant: 191 201 195;
-    --inverse-surface: 226 226 233;
-    --inverse-on-surface: 17 20 24;
-    
-    --secondary: 191 198 220;
-    --secondary-container: 63 71 89;
-    
-    --premium-charcoal: 39 42 47;
-    --premium-gold: 253 230 138;
-    --premium-border: 64 73 68;
-    
-    --outline: 138 147 140;
-    --outline-variant: 64 73 68;
-    
-    --error: 255 180 171;
-    --error-container: 147 0 10;
-  }
-
   * {
     box-sizing: border-box;
   }
@@ -216,98 +183,30 @@
     }
   }
 
-  /* UIverse Animated Checkbox (green-donkey-82 style) */
-  .animated-checkbox-container {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    position: relative;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .animated-checkbox-container input[type="checkbox"] {
-    position: absolute;
-    opacity: 0;
-    cursor: pointer;
-    height: 0;
-    width: 0;
-  }
-
-  .animated-checkbox-box {
-    position: relative;
-    width: 1.35rem;
-    height: 1.35rem;
-    background-color: #ffffff;
-    border: 2px solid rgb(var(--outline-variant));
-    border-radius: 8px;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    flex-shrink: 0;
-  }
-
-  .animated-checkbox-container:hover input:not(:disabled) ~ .animated-checkbox-box {
-    border-color: rgb(var(--primary));
-    box-shadow: 0 0 0 3px rgba(0, 53, 39, 0.12);
-  }
-
-  .animated-checkbox-container input:checked ~ .animated-checkbox-box {
-    background-color: rgb(var(--primary));
-    border-color: rgb(var(--primary));
-    box-shadow: 0 2px 8px rgba(0, 53, 39, 0.25);
-    transform: scale(1.05);
-  }
-
-  .animated-checkbox-container input:disabled ~ .animated-checkbox-box {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .animated-checkbox-box svg {
-    width: 0.9rem;
-    height: 0.9rem;
-    fill: none;
-    stroke: #ffffff;
-    stroke-width: 3.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 24;
-    stroke-dashoffset: 24;
-    transition: stroke-dashoffset 0.3s ease-in-out, transform 0.2s ease-in-out;
-  }
-
-  .animated-checkbox-container input:checked ~ .animated-checkbox-box svg {
-    stroke-dashoffset: 0;
-    transform: scale(1);
-  }
-
-  /* Global Native Checkbox Override (UIverse green-donkey-82 inspired) */
-  input[type="checkbox"]:not(.animated-checkbox-container input) {
+  /* Global checkbox styling */
+  input[type="checkbox"] {
     appearance: none;
     -webkit-appearance: none;
     width: 1.35rem;
     height: 1.35rem;
+    flex-shrink: 0;
     background-color: #ffffff;
     border: 2px solid rgb(var(--outline-variant));
     border-radius: 8px;
     cursor: pointer;
-    position: relative;
     outline: none;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     display: inline-block;
     vertical-align: middle;
   }
 
-  input[type="checkbox"]:not(.animated-checkbox-container input):hover:not(:disabled) {
+  input[type="checkbox"]:hover:not(:disabled) {
     border-color: rgb(var(--primary));
     box-shadow: 0 0 0 3px rgba(0, 53, 39, 0.12);
   }
 
-  input[type="checkbox"]:not(.animated-checkbox-container input):checked {
+  input[type="checkbox"]:checked {
     background-color: rgb(var(--primary));
     border-color: rgb(var(--primary));
     box-shadow: 0 2px 8px rgba(0, 53, 39, 0.25);
@@ -316,200 +215,17 @@
     background-repeat: no-repeat;
     background-position: center;
     background-size: 0.9rem 0.9rem;
-    animation: checkboxPop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    animation: checkboxPop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  input[type="checkbox"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   @keyframes checkboxPop {
-    0% { transform: scale(0.8); opacity: 0.5; }
-    50% { transform: scale(1.15); }
+    0% { transform: scale(0.85); opacity: 0.6; }
+    50% { transform: scale(1.1); }
     100% { transform: scale(1.05); opacity: 1; }
-  }
-
-  /* UIverse Search Input (slippery-parrot-22 by satyamchaudharydev) */
-  .slippery-parrot-form {
-    --timing: 0.3s;
-    --width-of-input: 100%;
-    --height-of-input: 48px;
-    --border-height: 2px;
-    --input-bg: #ffffff;
-    --border-color: rgb(var(--outline-variant));
-    --border-radius: 16px;
-    position: relative;
-    width: var(--width-of-input);
-    max-width: 100%;
-    min-width: 0;
-    height: var(--height-of-input);
-    min-height: 48px;
-    display: flex;
-    align-items: center;
-    padding-inline: 1em;
-    border-radius: var(--border-radius);
-    transition: all var(--timing) ease;
-    background: var(--input-bg);
-    border: 1px solid var(--border-color);
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
-  }
-
-  .slippery-parrot-form .search-btn {
-    border: none;
-    background: none;
-    color: rgb(var(--on-surface-variant));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    cursor: pointer;
-  }
-
-  .slippery-parrot-form .search-btn svg {
-    width: 20px;
-    height: 20px;
-    transition: transform var(--timing) ease, color var(--timing) ease;
-  }
-
-  .slippery-parrot-form:focus-within .search-btn svg {
-    transform: scale(1.15) rotate(10deg);
-    color: rgb(var(--primary));
-  }
-
-  .slippery-parrot-form .search-input-field {
-    font-size: 1rem;
-    font-weight: 500;
-    background-color: transparent;
-    flex: 1;
-    min-width: 0;
-    width: 100%;
-    height: 100%;
-    padding-inline-end: 0.6em;
-    padding-inline-start: 0.75em;
-    border: none;
-    outline: none;
-    color: rgb(var(--on-surface));
-  }
-
-  .slippery-parrot-form::before {
-    content: "";
-    position: absolute;
-    background: rgb(var(--primary));
-    transform: scaleX(0);
-    transform-origin: center;
-    width: 100%;
-    height: var(--border-height);
-    left: 0;
-    bottom: -1px;
-    border-bottom-left-radius: 14px;
-    border-bottom-right-radius: 14px;
-    transition: transform var(--timing) ease;
-  }
-
-  .slippery-parrot-form:focus-within {
-    border-color: rgb(var(--primary));
-    box-shadow: 0 4px 14px rgba(0, 53, 39, 0.12);
-  }
-
-  .slippery-parrot-form:focus-within::before {
-    transform: scaleX(1);
-  }
-
-  .slippery-parrot-form .reset-btn {
-    background: none;
-    border: none;
-    padding: 2px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: rgb(var(--on-surface-variant));
-    border-radius: 50%;
-    transition: all 0.2s ease;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  .slippery-parrot-form .reset-btn:hover {
-    background-color: rgba(0, 0, 0, 0.08);
-    color: rgb(var(--on-surface));
-  }
-
-  .slippery-parrot-form .search-input-field:not(:placeholder-shown) ~ .reset-btn {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-  }
-
-  .slippery-parrot-form .reset-btn svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  /* UIverse Logout Button (thin-duck-22 by vinodjangid07) */
-  .thin-duck-btn {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    width: 45px;
-    height: 45px;
-    border: none;
-    border-radius: 50px;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-    transition-duration: 0.3s;
-    box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.15);
-    background-color: rgb(255, 65, 65);
-    flex-shrink: 0;
-  }
-
-  .thin-duck-btn .sign {
-    width: 100%;
-    transition-duration: 0.3s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .thin-duck-btn .sign svg {
-    width: 17px;
-    height: 17px;
-  }
-
-  .thin-duck-btn .sign svg path {
-    fill: white;
-  }
-
-  .thin-duck-btn .text {
-    position: absolute;
-    right: 0%;
-    width: 0%;
-    opacity: 0;
-    color: white;
-    font-size: 0.925rem;
-    font-weight: 600;
-    transition-duration: 0.3s;
-    white-space: nowrap;
-  }
-
-  .thin-duck-btn:hover {
-    width: 125px;
-    border-radius: 40px;
-    transition-duration: 0.3s;
-  }
-
-  .thin-duck-btn:hover .sign {
-    width: 30%;
-    transition-duration: 0.3s;
-    padding-left: 20px;
-  }
-
-  .thin-duck-btn:hover .text {
-    opacity: 1;
-    width: 70%;
-    transition-duration: 0.3s;
-    padding-right: 10px;
-  }
-
-  .thin-duck-btn:active {
-    transform: translate(2px, 2px);
   }
 }
