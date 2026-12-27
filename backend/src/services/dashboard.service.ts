@@ -212,7 +212,7 @@ export const getDashboardSummary = async (
     totalTarget: normalizedGoals.reduce((sum, g) => sum + g.targetNominal, 0),
     activeCount: normalizedGoals.filter((g) => !g.isCompleted).length,
     completedCount: normalizedGoals.filter((g) => g.isCompleted).length,
-    topGoals: normalizedGoals.slice(0, 3),
+    topGoals: normalizedGoals.slice(0, 12),
   };
 
   return {

@@ -67,8 +67,8 @@ export default {
         'premium-green': '#064e3b',
       },
       fontFamily: {
-        headline: ['Newsreader', 'Georgia', 'serif'],
-        body: ['Hanken Grotesk', 'Inter', 'sans-serif'],
+        headline: ['Lora', 'Georgia', 'serif'],
+        body: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
       },
       fontSize: {
         'headline-xl': ['40px', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '600' }],
