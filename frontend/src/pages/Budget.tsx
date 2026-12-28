@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import api from '../lib/axios';
 import { formatRupiah, KATEGORI_ICON, KATEGORI_COLOR, getBudgetPersen, getSiklusDateRange, getCurrentCycleBulanTahun, getCycleBulanTahunFromRange } from '../utils/helpers';
 import { useAuthStore } from '../store/useAuthStore';
+import { useAppRefresh } from '../hooks/useAppRefresh';
 
 interface BudgetItem {
   id: string;
@@ -47,6 +48,10 @@ export default function Budget() {
   useEffect(() => {
     fetchBudget();
   }, [startDate, endDate, bulan, tahun]);
+
+  useAppRefresh(() => {
+    fetchBudget();
+  });
 
   const getClearedKey = (b: number, t: number) => `fitrack:budget-cleared-${user?.id || 'anon'}-${t}-${b}`;
 

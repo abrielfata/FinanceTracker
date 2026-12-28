@@ -1,6 +1,7 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
 import MobileNav from './MobileNav';
+import PullToRefresh from '../ui/PullToRefresh';
 import WhatsNewModal, { LAST_SEEN_STORAGE_KEY } from '../ui/WhatsNewModal';
 import { CURRENT_APP_VERSION } from '../../config/changelog';
 
@@ -25,13 +26,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
   return (
     <div className="flex bg-[#F7F6F0] min-h-screen w-full max-w-[100vw] overflow-x-hidden">
       <Sidebar />
-      <main
+      <PullToRefresh
         id="main-content"
-        role="main"
         className="flex-1 min-w-0 md:ml-[260px] min-h-[100dvh] pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-xxl"
       >
         {children}
-      </main>
+      </PullToRefresh>
       <MobileNav />
       <WhatsNewModal 
         isOpen={showWhatsNew} 
