@@ -28,6 +28,7 @@ type SortOption = 'terbaru' | 'terlama' | 'terbesar' | 'terkecil';
 export default function Transaksi() {
   const [transaksiList, setTransaksiList] = useState<TransaksiItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   
   // Filters & Search
   const { user } = useAuthStore();
@@ -71,6 +72,7 @@ export default function Transaksi() {
   const fetchTransaksi = async (targetPage: number = 1, reset: boolean = false) => {
     if (reset) {
       setIsLoading(true);
+      setFetchError(null);
     } else {
       setIsFetchingMore(true);
     }
@@ -91,7 +93,9 @@ export default function Transaksi() {
       
       setHasMore(targetPage < res.data.meta.totalPages);
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Gagal mengambil data transaksi');
+      const msg = error.response?.data?.message || 'Gagal mengambil data transaksi';
+      if (reset) setFetchError(msg);
+      else toast.error(msg);
     } finally {
       setIsLoading(false);
       setIsFetchingMore(false);
@@ -213,7 +217,7 @@ export default function Transaksi() {
             <SearchInput
               id="search-transaksi"
               ariaLabel="Cari transaksi berdasarkan kategori atau deskripsi"
-              placeholder="Cari transaksi berdasarkan kategori atau deskripsi..."
+              placeholder="Cari kategori atau deskripsi..."
               value={searchQuery}
               onChange={setSearchQuery}
               className="flex-1 w-full"
@@ -285,20 +289,37 @@ export default function Transaksi() {
         </div>
 
         {/* List */}
-        <div className="bg-surface-container-lowest rounded-3xl p-4 sm:p-lg border border-premium-border shadow-premium min-h-[400px]">
+        <div className="bg-surface-container-lowest rounded-3xl p-4 sm:p-6 border border-premium-border shadow-premium">
           {isLoading ? (
             <div className="space-y-4">
               <Skeleton className="w-40 h-6 mb-4" />
               {[1, 2, 3, 4].map((i) => (
                 <div key={i} className="flex gap-4 p-4 border border-premium-border rounded-2xl">
-                  <Skeleton className="w-12 h-12 rounded-xl shrink-0" />
+                  <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
                   <div className="flex-1 space-y-2">
-                    <Skeleton className="w-1/3 h-5" />
-                    <Skeleton className="w-1/2 h-4" />
+                    <Skeleton className="w-1/3 h-4" />
+                    <Skeleton className="w-1/2 h-3" />
                   </div>
-                  <Skeleton className="w-24 h-6 self-center" />
+                  <Skeleton className="w-24 h-5 self-center" />
                 </div>
               ))}
+            </div>
+          ) : fetchError ? (
+            <div className="flex flex-col items-center justify-center py-14 text-center px-4">
+              <div className="w-14 h-14 bg-error-container/60 rounded-full flex items-center justify-center text-error mb-4">
+                <span className="material-symbols-outlined text-3xl">error_outline</span>
+              </div>
+              <h3 className="font-headline text-headline-md text-on-surface mb-2">Gagal memuat transaksi</h3>
+              <p className="text-body-sm text-on-surface-variant max-w-[340px]">
+                {fetchError}
+              </p>
+              <button
+                type="button"
+                onClick={() => fetchTransaksi(1, true)}
+                className="mt-5 px-5 py-2.5 rounded-xl border border-outline-variant text-on-surface text-body-sm font-medium hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors"
+              >
+                Coba lagi
+              </button>
             </div>
           ) : processedData.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-[300px] text-center px-4">
@@ -333,27 +354,27 @@ export default function Transaksi() {
               )}
             </div>
           ) : (
-            <div className="space-y-8">
+            <div className="space-y-6">
               {groupKeys.map((key) => (
                 <div key={key}>
                   {isSortedByDate && (
-                    <h3 className="font-body text-body-sm font-bold text-on-surface-variant mb-4 border-b border-premium-border pb-2">
+                    <h3 className="font-body text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2.5 border-b border-premium-border pb-2">
                       {formatTanggal(key)}
                     </h3>
                   )}
-                  <div className="space-y-3">
+                  <div className="space-y-1.5 sm:space-y-2">
                     {groupedTransaksi[key].map((t) => (
                       <div 
                         key={t.id} 
-                        className="group flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-transparent hover:border-premium-border hover:bg-surface-container-lowest/50 hover:shadow-sm rounded-2xl transition-all gap-4"
+                        className="group flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-3.5 border border-transparent hover:border-premium-border hover:bg-surface-container-lowest/70 hover:shadow-sm rounded-2xl transition-all gap-2.5 sm:gap-4"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${KATEGORI_COLOR[t.kategori] || KATEGORI_COLOR['Lainnya']}`}>
-                            <span className="material-symbols-outlined">{KATEGORI_ICON[t.kategori] || 'category'}</span>
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 ${KATEGORI_COLOR[t.kategori] || KATEGORI_COLOR['Lainnya']}`}>
+                            <span className="material-symbols-outlined text-[20px]">{KATEGORI_ICON[t.kategori] || 'category'}</span>
                           </div>
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <p className="font-body text-body-md font-bold text-on-surface leading-tight">{t.kategori}</p>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-0.5">
+                              <p className="font-body text-sm sm:text-[15px] font-bold text-on-surface leading-tight">{t.kategori}</p>
                               {t.jenis === 'pengeluaran' && (
                                 t.isBudgeted !== false ? (
                                   <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100/80 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
@@ -366,12 +387,12 @@ export default function Transaksi() {
                                 )
                               )}
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
                               {t.deskripsi && (
-                                <p className="font-body text-body-sm text-on-surface-variant truncate max-w-[150px] sm:max-w-[300px]">{t.deskripsi}</p>
+                                <p className="font-body text-xs sm:text-body-sm text-on-surface-variant truncate min-w-0">{t.deskripsi}</p>
                               )}
                               {!isSortedByDate && (
-                                <span className="text-xs px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-md">
+                                <span className="text-[11px] px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-md shrink-0 whitespace-nowrap">
                                   {formatTanggal(t.tanggal)}
                                 </span>
                               )}
@@ -379,29 +400,29 @@ export default function Transaksi() {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-6 sm:w-[250px]">
-                          <p className={`font-body text-body-md font-bold ${t.jenis === 'pemasukan' ? 'text-primary' : 'text-on-surface'}`}>
+                        <div className="flex items-center justify-between sm:justify-end gap-4 pl-[52px] sm:pl-0 shrink-0">
+                          <p className={`font-body text-sm sm:text-[15px] font-bold tabular-nums whitespace-nowrap ${t.jenis === 'pemasukan' ? 'text-primary' : 'text-on-surface'}`}>
                             {t.jenis === 'pemasukan' ? '+' : '-'} {formatRupiah(t.nominal)}
                           </p>
                           
-                          <div className="flex items-center gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(t)}
                               aria-label={`Edit transaksi ${t.kategori}`}
                               title="Edit"
-                              className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
+                              className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors"
                             >
-                              <span className="material-symbols-outlined text-[20px]">edit</span>
+                              <span className="material-symbols-outlined text-[18px]">edit</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => setDeleteId(t.id)}
                               aria-label={`Hapus transaksi ${t.kategori}`}
                               title="Hapus"
-                              className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-error transition-colors"
+                              className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container/60 hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error/30 transition-colors"
                             >
-                              <span className="material-symbols-outlined text-[20px]">delete</span>
+                              <span className="material-symbols-outlined text-[18px]">delete</span>
                             </button>
                           </div>
                         </div>

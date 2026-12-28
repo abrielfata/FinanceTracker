@@ -92,6 +92,7 @@ const getMonthlyPlan = (goal: SavingGoal) => {
 export default function SavingGoals() {
   const [goals, setGoals] = useState<SavingGoal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [filterTab, setFilterTab] = useState<FilterTab>('semua');
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
@@ -121,12 +122,13 @@ export default function SavingGoals() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const fetchGoals = async () => {
+    setIsLoading(true);
+    setFetchError(null);
     try {
-      setIsLoading(true);
       const res = await api.get('/saving-goals');
       setGoals(res.data.data);
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Gagal memuat target tabungan');
+      setFetchError(err.response?.data?.message || 'Gagal memuat target tabungan');
     } finally {
       setIsLoading(false);
     }
@@ -372,7 +374,7 @@ export default function SavingGoals() {
             ) : (
               <>
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h2 className="text-2xl sm:text-3xl font-bold font-headline tracking-tight text-on-surface">
+                  <h2 className="text-2xl sm:text-3xl font-bold font-headline tracking-tight tabular-nums text-on-surface">
                     {formatRupiah(totalTerkumpul)}
                   </h2>
                   <span className="text-sm text-on-surface-variant">
@@ -395,8 +397,9 @@ export default function SavingGoals() {
           </div>
 
           <button
+            type="button"
             onClick={handleOpenAdd}
-            className="px-5 py-3 rounded-2xl bg-premium-charcoal hover:bg-[#1F2937]/90 text-white font-semibold text-sm shadow-sm transition-colors flex items-center gap-2 shrink-0"
+            className="px-5 py-3 rounded-2xl bg-premium-charcoal hover:bg-[#1F2937]/90 text-white font-semibold text-sm shadow-sm transition-colors flex items-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2"
           >
             <span className="material-symbols-outlined text-[20px]">add</span>
             Tambah Target
@@ -415,8 +418,9 @@ export default function SavingGoals() {
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setFilterTab(tab.id)}
-                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 border ${
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                     isActive
                       ? 'bg-[#eef3f0] text-[#003527] border-gray-200'
                       : 'bg-transparent text-on-surface-variant border-transparent hover:bg-gray-200/60'
@@ -441,6 +445,23 @@ export default function SavingGoals() {
           <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-7 items-start">
             <Skeleton className="w-[252px] h-[372px] rounded-[28px] mx-auto lg:mx-0" />
             <Skeleton className="h-[310px] rounded-3xl border border-gray-200" />
+          </div>
+        ) : fetchError ? (
+          <div className="text-center py-14 bg-surface-container-lowest rounded-3xl border border-gray-200 shadow-premium p-8 flex flex-col items-center">
+            <div className="w-14 h-14 rounded-full bg-error-container/60 flex items-center justify-center mb-4 text-error">
+              <span className="material-symbols-outlined text-3xl">error_outline</span>
+            </div>
+            <h3 className="font-headline font-semibold text-lg text-on-surface mb-1">Gagal memuat target tabungan</h3>
+            <p className="text-on-surface-variant text-sm max-w-sm mb-5">
+              {fetchError}
+            </p>
+            <button
+              type="button"
+              onClick={fetchGoals}
+              className="px-5 py-2.5 rounded-xl border border-outline-variant text-on-surface font-medium text-sm hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors"
+            >
+              Coba lagi
+            </button>
           </div>
         ) : goals.length === 0 ? (
           <div className="text-center py-14 bg-surface-container-lowest rounded-3xl border border-gray-200 p-8">
@@ -471,9 +492,9 @@ export default function SavingGoals() {
           <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-7 items-center lg:items-start">
             {/* LEFT: Jago-inspired Vertical Stacked Card Deck */}
             <div className="flex flex-col items-center">
-              <div className="w-full max-w-[300px] mb-2 flex items-center justify-between px-0.5">
-                <p className="text-xs font-medium text-on-surface-variant truncate">
-                  {selectedGoal.nama}
+              <div className="w-full max-w-[300px] mb-2.5 flex items-center justify-between px-0.5">
+                <p className="text-xs font-medium text-on-surface-variant tabular-nums">
+                  {safeActiveIndex + 1} / {filteredGoals.length}
                 </p>
                 {filteredGoals.length > 1 && (
                   <div className="flex items-center gap-1 shrink-0">
@@ -481,7 +502,7 @@ export default function SavingGoals() {
                       type="button"
                       onClick={handleSelectPrev}
                       aria-label="Kartu sebelumnya"
-                      className="w-7 h-7 rounded-full border border-gray-200 bg-white hover:bg-[#eef3f0] text-on-surface flex items-center justify-center transition-colors"
+                      className="w-7 h-7 rounded-full border border-gray-200 bg-white hover:bg-[#eef3f0] text-on-surface flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     >
                       <span className="material-symbols-outlined text-[16px]">chevron_left</span>
                     </button>
@@ -489,7 +510,7 @@ export default function SavingGoals() {
                       type="button"
                       onClick={handleSelectNext}
                       aria-label="Kartu berikutnya"
-                      className="w-7 h-7 rounded-full border border-gray-200 bg-white hover:bg-[#eef3f0] text-on-surface flex items-center justify-center transition-colors"
+                      className="w-7 h-7 rounded-full border border-gray-200 bg-white hover:bg-[#eef3f0] text-on-surface flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     >
                       <span className="material-symbols-outlined text-[16px]">chevron_right</span>
                     </button>
@@ -648,21 +669,6 @@ export default function SavingGoals() {
                   );
                 })}
               </div>
-
-              {/* Below-card quick summary line */}
-              <div className="w-full max-w-[252px] mt-3 flex items-center justify-between gap-2 px-0.5 self-start lg:ml-0 mx-auto">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="material-symbols-outlined text-[17px] text-[#003527] shrink-0">
-                    {selectedGoal.ikon || 'savings'}
-                  </span>
-                  <span className="text-xs text-on-surface-variant truncate">
-                    {selectedGoal.nama}
-                  </span>
-                </div>
-                <span className="text-xs font-bold text-on-surface tabular-nums shrink-0">
-                  {formatRupiah(selectedGoal.terkumpulNominal)}
-                </span>
-              </div>
             </div>
 
             {/* RIGHT: Active Card Detail & Actions Panel */}
@@ -800,7 +806,7 @@ export default function SavingGoals() {
                         key={g.id}
                         type="button"
                         onClick={() => setActiveIndex(idx)}
-                        className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                           isSelected
                             ? 'bg-[#eef3f0] text-[#003527] border-gray-200 font-semibold'
                             : 'bg-white text-on-surface-variant border-gray-200 hover:bg-gray-50'

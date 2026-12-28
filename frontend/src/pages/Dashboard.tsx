@@ -362,19 +362,19 @@ export default function Dashboard() {
                   <p className="text-body-sm">Tidak ada tagihan terdekat.</p>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {data.tagihanTerdekat.map((t) => (
-                    <div key={t.id} className="flex items-center justify-between p-4 border border-outline-variant rounded-2xl hover:border-premium-border hover:shadow-sm transition-all">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface">
-                          <span className="material-symbols-outlined">{KATEGORI_ICON[t.kategori] || 'receipt_long'}</span>
+                    <div key={t.id} className="flex items-center justify-between gap-3 p-3.5 border border-outline-variant rounded-2xl hover:border-premium-border hover:shadow-sm transition-all">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface shrink-0">
+                          <span className="material-symbols-outlined text-[20px]">{KATEGORI_ICON[t.kategori] || 'receipt_long'}</span>
                         </div>
-                        <div>
-                          <h4 className="font-body text-body-md font-bold text-on-surface">{t.nama}</h4>
-                          <p className="font-body text-body-sm text-on-surface-variant">Jatuh tempo tgl {t.tanggalJatuhTempo}</p>
+                        <div className="min-w-0">
+                          <h4 className="font-body text-body-sm font-bold text-on-surface truncate">{t.nama}</h4>
+                          <p className="font-body text-xs text-on-surface-variant">Jatuh tempo tgl {t.tanggalJatuhTempo}</p>
                         </div>
                       </div>
-                      <p className="font-body text-body-md font-bold text-on-surface">{formatRupiah(t.nominal)}</p>
+                      <p className="font-body text-body-sm font-bold tabular-nums text-on-surface shrink-0">{formatRupiah(t.nominal)}</p>
                     </div>
                   ))}
                 </div>
@@ -551,8 +551,8 @@ export default function Dashboard() {
         <div className="bg-surface-container-lowest rounded-3xl p-4 sm:p-6 md:p-lg border border-premium-border shadow-premium mt-lg">
           <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-              <h3 className="font-headline text-lg sm:text-headline-md text-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-2xl sm:text-3xl">bar_chart</span>
+              <h3 className="font-headline text-headline-sm text-on-surface flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary text-[22px]">bar_chart</span>
                 Tren 6 Bulan Terakhir
               </h3>
               <p className="text-xs sm:text-body-sm text-on-surface-variant mt-0.5">Perbandingan Pemasukan dan Pengeluaran bulanan.</p>

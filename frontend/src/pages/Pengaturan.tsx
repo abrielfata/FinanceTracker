@@ -17,6 +17,8 @@ export default function Pengaturan() {
   const [siklusTgl, setSiklusTgl] = useState(user?.siklusTgl?.toString() || '26');
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
@@ -73,16 +75,16 @@ export default function Pengaturan() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter">
           {/* Profile Section */}
           <div className="md:col-span-8 space-y-gutter">
-            <div className="bg-surface-container-lowest rounded-3xl p-6 sm:p-lg border border-premium-border shadow-premium">
-              <h3 className="font-headline text-headline-md text-on-surface mb-6">Profil Saya</h3>
+            <div className="bg-surface-container-lowest rounded-3xl p-5 sm:p-lg border border-premium-border shadow-premium">
+              <h3 className="font-headline text-headline-sm text-on-surface mb-5">Profil Saya</h3>
               
-              <div className="flex items-center gap-6 mb-8">
-                <div className="w-20 h-20 rounded-2xl bg-premium-charcoal text-white flex items-center justify-center font-bold text-headline-lg shrink-0 shadow-sm">
+              <div className="flex items-center gap-4 sm:gap-5 mb-6">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-premium-charcoal text-white flex items-center justify-center font-bold text-xl sm:text-2xl shrink-0 shadow-sm">
                   {user?.nama?.[0]?.toUpperCase() ?? 'U'}
                 </div>
-                <div>
-                  <h4 className="font-body text-headline-md font-bold text-on-surface leading-tight mb-1">{user?.nama}</h4>
-                  <p className="font-body text-body-md text-on-surface-variant">{user?.email}</p>
+                <div className="min-w-0">
+                  <h4 className="font-body text-base sm:text-lg font-bold text-on-surface leading-snug break-words">{user?.nama}</h4>
+                  <p className="font-body text-sm text-on-surface-variant truncate">{user?.email}</p>
                 </div>
               </div>
 
@@ -111,7 +113,7 @@ export default function Pengaturan() {
                         type="email" 
                         value={user?.email || ''} 
                         disabled 
-                        className="w-full px-4 py-3 border border-outline-variant rounded-xl text-body-md bg-surface-container-low text-on-surface-variant cursor-not-allowed"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl text-body-md bg-gray-100/80 text-on-surface-variant cursor-not-allowed"
                       />
                       <p className="mt-1.5 text-xs text-on-surface-variant">Email tidak dapat diubah saat ini.</p>
                     </div>
@@ -142,8 +144,8 @@ export default function Pengaturan() {
                 <div className="pt-2">
                   <button
                     type="submit"
-                    disabled={isSavingProfile || (nama === user?.nama && siklusTgl === user?.siklusTgl?.toString())}
-                    className="py-3 px-6 rounded-xl text-body-md font-bold text-white bg-premium-charcoal hover:bg-[#1F2937]/90 shadow-sm transition-colors disabled:opacity-50"
+                    disabled={isSavingProfile || (nama.trim() === (user?.nama || '').trim() && siklusTgl === user?.siklusTgl?.toString())}
+                    className="py-3 px-6 rounded-xl text-body-sm font-bold text-white bg-premium-charcoal hover:bg-[#1F2937]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 transition-colors disabled:opacity-50"
                   >
                     {isSavingProfile ? 'Menyimpan...' : 'Simpan Profil'}
                   </button>
@@ -152,39 +154,64 @@ export default function Pengaturan() {
             </div>
 
             {/* Password Section */}
-            <div className="bg-surface-container-lowest rounded-3xl p-6 sm:p-lg border border-premium-border shadow-premium">
-              <h3 className="font-headline text-headline-md text-on-surface mb-6">Ganti Password</h3>
+            <div className="bg-surface-container-lowest rounded-3xl p-5 sm:p-lg border border-premium-border shadow-premium">
+              <h3 className="font-headline text-headline-sm text-on-surface mb-5">Ganti Password</h3>
               
               <form onSubmit={handleUpdatePassword} className="space-y-4">
                 <div>
                   <label htmlFor="oldPassword" className="block text-sm font-medium text-on-surface-variant mb-1">Password Lama</label>
-                  <input 
-                    id="oldPassword"
-                    type="password" 
-                    value={oldPassword}
-                    onChange={(e) => setOldPassword(e.target.value)}
-                    className="w-full px-4 py-3 border border-outline-variant rounded-xl text-body-md focus:outline-none focus:ring-primary focus:border-primary transition-colors bg-white text-on-surface"
-                    required
-                  />
+                  <div className="relative">
+                    <input 
+                      id="oldPassword"
+                      type={showOldPassword ? 'text' : 'password'}
+                      value={oldPassword}
+                      onChange={(e) => setOldPassword(e.target.value)}
+                      className="w-full pl-4 pr-11 py-3 border border-outline-variant rounded-xl text-body-md focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary transition-colors bg-white text-on-surface"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowOldPassword((v) => !v)}
+                      aria-label={showOldPassword ? 'Sembunyikan password lama' : 'Tampilkan password lama'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[19px]">
+                        {showOldPassword ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="newPassword" className="block text-sm font-medium text-on-surface-variant mb-1">Password Baru</label>
-                  <input 
-                    id="newPassword"
-                    type="password" 
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full px-4 py-3 border border-outline-variant rounded-xl text-body-md focus:outline-none focus:ring-primary focus:border-primary transition-colors bg-white text-on-surface"
-                    minLength={8}
-                    required
-                  />
+                  <div className="relative">
+                    <input 
+                      id="newPassword"
+                      type={showNewPassword ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Minimal 8 karakter"
+                      className="w-full pl-4 pr-11 py-3 border border-outline-variant rounded-xl text-body-md focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary transition-colors bg-white text-on-surface"
+                      minLength={8}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((v) => !v)}
+                      aria-label={showNewPassword ? 'Sembunyikan password baru' : 'Tampilkan password baru'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[19px]">
+                        {showNewPassword ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="pt-2">
                   <button
                     type="submit"
                     disabled={isSavingPassword || !oldPassword || !newPassword}
-                    className="py-3 px-6 rounded-xl text-body-sm font-semibold text-on-surface bg-white border border-gray-800 hover:bg-surface-container-low transition-colors disabled:opacity-45 disabled:border-outline-variant disabled:text-on-surface-variant"
+                    className="py-3 px-6 rounded-xl text-body-sm font-semibold text-on-surface bg-white border border-gray-300 hover:bg-surface-container-low hover:border-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isSavingPassword ? 'Menyimpan...' : 'Perbarui Password'}
                   </button>
@@ -220,16 +247,13 @@ export default function Pengaturan() {
             </div>
 
             {/* Danger Zone */}
-            <div className="bg-surface-container-lowest rounded-3xl p-6 sm:p-lg border border-error-container shadow-premium">
-              <h3 className="font-headline text-headline-md text-error mb-4">Zona Berbahaya</h3>
-              <p className="font-body text-body-sm text-on-surface-variant mb-6">
-                Keluar dari akun aplikasi FiTrack. Pastikan semua pekerjaanmu sudah tersimpan.
+            <div className="bg-surface-container-lowest rounded-3xl p-5 sm:p-lg border border-error-container shadow-premium">
+              <h3 className="font-headline text-headline-sm text-error mb-2">Zona Berbahaya</h3>
+              <p className="font-body text-body-sm text-on-surface-variant mb-5">
+                Keluar dari akun FiTrack di perangkat ini. Pastikan semua data sudah tersimpan.
               </p>
               
-              <div className="flex items-center gap-3">
-                <LogoutButton onClick={() => setShowLogoutConfirm(true)} label="Keluar Akun" />
-                <span className="text-body-sm font-medium text-on-surface-variant">Klik untuk keluar</span>
-              </div>
+              <LogoutButton onClick={() => setShowLogoutConfirm(true)} label="Keluar Akun" className="w-full" />
             </div>
           </div>
 
