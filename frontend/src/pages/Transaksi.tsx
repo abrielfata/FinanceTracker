@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import api from '../lib/axios';
 import { formatRupiah, KATEGORI_ICON, KATEGORI_COLOR, formatTanggal, exportToExcel, getSiklusDateRange } from '../utils/helpers';
 import { useAuthStore } from '../store/useAuthStore';
+import { useAppRefresh } from '../hooks/useAppRefresh';
 
 interface TransaksiItem {
   id: string;
@@ -68,6 +69,11 @@ export default function Transaksi() {
     setPage(1);
     fetchTransaksi(1, true);
   }, [startDate, endDate, jenisFilter, budgetFilter, debouncedSearch, sortOrder]);
+
+  useAppRefresh(() => {
+    setPage(1);
+    fetchTransaksi(1, true);
+  });
 
   const fetchTransaksi = async (targetPage: number = 1, reset: boolean = false) => {
     if (reset) {

@@ -7,6 +7,7 @@ import DateRangeFilter from '../components/ui/DateRangeFilter';
 import Skeleton from '../components/ui/Skeleton';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useAuthStore } from '../store/useAuthStore';
+import { useAppRefresh } from '../hooks/useAppRefresh';
 
 interface DashboardSummary {
   bulan: number;
@@ -92,6 +93,10 @@ export default function Dashboard() {
   useEffect(() => {
     fetchSummary();
   }, [startDate, endDate]);
+
+  useAppRefresh(() => {
+    fetchSummary();
+  });
 
   useEffect(() => {
     updateGoalsScrollState();

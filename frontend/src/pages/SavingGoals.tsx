@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import CurrencyInput from '../components/ui/CurrencyInput';
 import Skeleton from '../components/ui/Skeleton';
 import AnimatedCheckbox from '../components/ui/AnimatedCheckbox';
+import { useAppRefresh } from '../hooks/useAppRefresh';
 
 interface SavingGoal {
   id: string;
@@ -137,6 +138,10 @@ export default function SavingGoals() {
   useEffect(() => {
     fetchGoals();
   }, []);
+
+  useAppRefresh(() => {
+    fetchGoals();
+  });
 
   const handleOpenAdd = () => {
     setEditingId(null);

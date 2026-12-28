@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import api from '../lib/axios';
 import { formatRupiah, formatTanggal, KATEGORI_ICON, KATEGORI_COLOR, hariMenujuJatuhTempo, getCurrentCycleBulanTahun } from '../utils/helpers';
 import { useAuthStore } from '../store/useAuthStore';
+import { useAppRefresh } from '../hooks/useAppRefresh';
 
 interface TagihanItem {
   id: string;
@@ -48,6 +49,10 @@ export default function Tagihan() {
   useEffect(() => {
     fetchTagihan();
   }, [bulan, tahun]);
+
+  useAppRefresh(() => {
+    fetchTagihan();
+  });
 
   const fetchTagihan = async () => {
     setIsLoading(true);
