@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import api from '../lib/axios';
 import { useAuthStore } from '../store/useAuthStore';
 import GoogleLoginButton from '../components/auth/GoogleLoginButton';
+import PullToRefresh from '../components/ui/PullToRefresh';
 
 type LoginField = 'email' | 'password';
 
@@ -274,8 +275,23 @@ export default function Login() {
     }
   };
 
+  const handleAppRefresh = async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map((reg) => reg.update()));
+      }
+    } catch {
+      // Abaikan jika gagal cek SW update
+    }
+    window.location.reload();
+  };
+
   return (
-    <div className="min-h-screen bg-[#F7F6F0] flex flex-col justify-center items-center px-4 py-6 sm:px-6 lg:px-8">
+    <PullToRefresh
+      onRefresh={handleAppRefresh}
+      className="min-h-screen bg-[#F7F6F0] flex flex-col justify-center items-center px-4 py-6 sm:px-6 lg:px-8"
+    >
       <div className="w-full max-w-md mx-auto space-y-5">
         {/* Header Branding */}
         <div className="text-center space-y-1.5">
@@ -499,6 +515,6 @@ export default function Login() {
           </div>
         </div>
       </div>
-    </div>
+    </PullToRefresh>
   );
 }

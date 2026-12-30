@@ -9,9 +9,10 @@ interface PullToRefreshProps {
   children: ReactNode;
   className?: string;
   id?: string;
+  onRefresh?: () => void | Promise<void>;
 }
 
-export default function PullToRefresh({ children, className = '', id }: PullToRefreshProps) {
+export default function PullToRefresh({ children, className = '', id, onRefresh }: PullToRefreshProps) {
   const containerRef = useRef<HTMLElement>(null);
   const startY = useRef<number | null>(null);
   const startX = useRef<number | null>(null);
@@ -19,6 +20,8 @@ export default function PullToRefresh({ children, className = '', id }: PullToRe
   const refreshingRef = useRef(false);
   const pullRef = useRef(0);
   const timerRef = useRef<number | null>(null);
+  const onRefreshRef = useRef(onRefresh);
+  onRefreshRef.current = onRefresh;
 
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -103,8 +106,12 @@ export default function PullToRefresh({ children, className = '', id }: PullToRe
       refreshingRef.current = true;
       setIsRefreshing(true);
       setPullDistance(56);
-      window.dispatchEvent(new Event(APP_REFRESH_EVENT));
-      window.dispatchEvent(new Event('fitrack:refresh-notifications'));
+      if (onRefreshRef.current) {
+        Promise.resolve(onRefreshRef.current()).catch(() => {});
+      } else {
+        window.dispatchEvent(new Event(APP_REFRESH_EVENT));
+        window.dispatchEvent(new Event('fitrack:refresh-notifications'));
+      }
 
       if (timerRef.current) window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(() => {
