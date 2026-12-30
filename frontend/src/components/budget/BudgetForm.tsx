@@ -53,7 +53,7 @@ export default function BudgetForm({ initialData, onSubmit, isLoading, onCancel,
   );
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {/* Group 1: Target Budget */}
       <div className="space-y-3">
         <p className="text-xs font-bold text-primary">
@@ -65,17 +65,22 @@ export default function BudgetForm({ initialData, onSubmit, isLoading, onCancel,
           <label htmlFor="kategori" className="block text-sm font-medium text-on-surface-variant mb-1">
             Kategori Pengeluaran
           </label>
-          <select
-            {...register('kategori')}
-            id="kategori"
-            disabled={!!initialData?.kategori} // Disallow changing category when editing
-            className="block w-full px-4 py-3 border border-outline-variant rounded-xl shadow-sm focus:outline-none focus:ring-primary focus:border-primary text-body-md bg-white transition-colors appearance-none cursor-pointer disabled:bg-surface-container-low disabled:cursor-not-allowed"
-          >
-            <option value="" disabled>Pilih Kategori</option>
-            {availableCategories.map((k) => (
-              <option key={k} value={k}>{k}</option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              {...register('kategori')}
+              id="kategori"
+              disabled={!!initialData?.kategori} // Disallow changing category when editing
+              className="block w-full h-11 pl-3.5 pr-9 py-2 border border-outline-variant rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary text-body-sm bg-white transition-colors appearance-none cursor-pointer truncate disabled:bg-surface-container-low disabled:cursor-not-allowed"
+            >
+              <option value="" disabled>Pilih Kategori</option>
+              {availableCategories.map((k) => (
+                <option key={k} value={k}>{k}</option>
+              ))}
+            </select>
+            <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant">
+              expand_more
+            </span>
+          </div>
           {errors.kategori && <p className="mt-1 text-sm text-error">{errors.kategori.message}</p>}
           {availableCategories.length === 0 && !initialData?.kategori && (
             <p className="mt-1 text-xs text-on-surface-variant">Semua kategori sudah dianggarkan bulan ini.</p>
@@ -95,7 +100,7 @@ export default function BudgetForm({ initialData, onSubmit, isLoading, onCancel,
                 id="nominal"
                 value={value}
                 onChange={onChange}
-                className="appearance-none block w-full px-4 py-3 border border-outline-variant rounded-xl shadow-sm placeholder-outline focus:outline-none focus:ring-primary focus:border-primary text-headline-md font-bold bg-white transition-colors"
+                className="appearance-none block w-full px-3.5 py-2.5 border border-outline-variant rounded-xl shadow-sm placeholder-outline focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary text-headline-sm font-bold bg-white transition-colors"
                 placeholder="0"
               />
             )}
@@ -105,7 +110,7 @@ export default function BudgetForm({ initialData, onSubmit, isLoading, onCancel,
       </div>
 
       {/* Group 2: Catatan */}
-      <div className="space-y-3 pt-4 border-t border-gray-200/80">
+      <div className="space-y-3 pt-3.5 border-t border-gray-200/80">
         <p className="text-xs font-bold text-primary">
           Catatan
         </p>
@@ -119,7 +124,7 @@ export default function BudgetForm({ initialData, onSubmit, isLoading, onCancel,
             {...register('deskripsi')}
             id="deskripsi"
             rows={2}
-            className="appearance-none block w-full px-4 py-2.5 border border-outline-variant rounded-xl shadow-sm placeholder-outline focus:outline-none focus:ring-primary focus:border-primary text-body-sm bg-white transition-colors resize-none"
+            className="appearance-none block w-full px-3.5 py-2.5 border border-outline-variant rounded-xl shadow-sm placeholder-outline focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary text-body-sm bg-white transition-colors resize-none"
             placeholder="Contoh: Maksimal 2x nongkrong per minggu, jajan hemat..."
           />
         </div>

@@ -58,7 +58,7 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
       : baseCategories;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {/* Group 1: Nominal & Jenis */}
       <div className="space-y-3">
         <p className="text-xs font-bold text-primary">
@@ -106,7 +106,7 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
                 id="nominal"
                 value={value}
                 onChange={onChange}
-                className="appearance-none block w-full px-4 py-3 border border-outline-variant rounded-xl shadow-sm placeholder-outline focus:outline-none focus:ring-primary focus:border-primary text-headline-md font-bold bg-white transition-colors"
+                className="appearance-none block w-full px-3.5 py-2.5 border border-outline-variant rounded-xl shadow-sm placeholder-outline focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary text-headline-sm font-bold bg-white transition-colors"
                 placeholder="0"
               />
             )}
@@ -116,7 +116,7 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
       </div>
 
       {/* Group 2: Kategori & Waktu */}
-      <div className="space-y-3 pt-4 border-t border-gray-200/80">
+      <div className="space-y-3 pt-3.5 border-t border-gray-200/80">
         <p className="text-xs font-bold text-primary">
           Kategori &amp; waktu
         </p>
@@ -127,16 +127,21 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
             <label htmlFor="kategori" className="block text-sm font-medium text-on-surface-variant mb-1">
               Kategori
             </label>
-            <select
-              {...register('kategori')}
-              id="kategori"
-              className="block w-full px-4 py-3 border border-outline-variant rounded-xl shadow-sm focus:outline-none focus:ring-primary focus:border-primary text-body-md bg-white transition-colors appearance-none cursor-pointer"
-            >
-              <option value="" disabled>Pilih Kategori</option>
-              {categoryOptions.map((k) => (
-                <option key={k} value={k}>{k}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                {...register('kategori')}
+                id="kategori"
+                className="block w-full h-11 pl-3.5 pr-9 py-2 border border-outline-variant rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary text-body-sm bg-white transition-colors appearance-none cursor-pointer truncate"
+              >
+                <option value="" disabled>Pilih Kategori</option>
+                {categoryOptions.map((k) => (
+                  <option key={k} value={k}>{k}</option>
+                ))}
+              </select>
+              <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant">
+                expand_more
+              </span>
+            </div>
             {errors.kategori && <p className="mt-1 text-sm text-error">{errors.kategori.message}</p>}
           </div>
 
@@ -149,7 +154,7 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
               {...register('tanggal')}
               type="date"
               id="tanggal"
-              className="appearance-none block w-full px-4 py-3 border border-outline-variant rounded-xl shadow-sm focus:outline-none focus:ring-primary focus:border-primary text-body-md bg-white transition-colors"
+              className="appearance-none block w-full h-11 px-3.5 py-2 border border-outline-variant rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary text-body-sm tabular-nums bg-white transition-colors"
             />
             {errors.tanggal && <p className="mt-1 text-sm text-error">{errors.tanggal.message}</p>}
           </div>
@@ -157,7 +162,7 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
       </div>
 
       {/* Group 3: Catatan & Budget */}
-      <div className="space-y-3 pt-4 border-t border-gray-200/80">
+      <div className="space-y-3 pt-3.5 border-t border-gray-200/80">
         <p className="text-xs font-bold text-primary">
           {jenis === 'pengeluaran' ? 'Catatan & budget' : 'Catatan'}
         </p>
@@ -171,15 +176,15 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
             {...register('deskripsi')}
             id="deskripsi"
             rows={2}
-            className="appearance-none block w-full px-4 py-2.5 border border-outline-variant rounded-xl shadow-sm placeholder-outline focus:outline-none focus:ring-primary focus:border-primary text-body-sm bg-white transition-colors resize-none"
+            className="appearance-none block w-full px-3.5 py-2.5 border border-outline-variant rounded-xl shadow-sm placeholder-outline focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary text-body-sm bg-white transition-colors resize-none"
             placeholder="Contoh: Makan siang dengan teman..."
           />
         </div>
 
         {/* Hitung ke Budget Toggle */}
         {jenis === 'pengeluaran' && (
-          <div className="flex items-center justify-between p-3.5 bg-surface-container-low rounded-xl border border-outline-variant">
-            <div>
+          <div className="flex items-center justify-between gap-3 p-3 bg-surface-container-low rounded-xl border border-outline-variant">
+            <div className="min-w-0">
               <label htmlFor="isBudgeted" className="font-body text-body-sm font-bold text-on-surface cursor-pointer select-none">
                 Hitung ke Budget Bulanan
               </label>
@@ -193,7 +198,7 @@ export default function TransaksiForm({ initialData, onSubmit, isLoading, onCanc
               {...register('isBudgeted')}
               type="checkbox"
               id="isBudgeted"
-              className="w-5 h-5 text-primary border-outline-variant rounded focus:ring-primary cursor-pointer"
+              className="shrink-0"
             />
           </div>
         )}
