@@ -6,6 +6,7 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import api from '../lib/axios';
 import { useAuthStore } from '../store/useAuthStore';
+import GoogleLoginButton from '../components/auth/GoogleLoginButton';
 
 const registerSchema = z.object({
   nama: z.string().min(2, 'Nama minimal 2 karakter'),
@@ -188,6 +189,10 @@ export default function Register() {
               </button>
             </div>
           </form>
+
+          <div className="mt-5">
+            <GoogleLoginButton mode="register" onError={(msg) => setError(msg)} />
+          </div>
 
           <div className="mt-5 pt-4 border-t border-gray-200/80 text-center">
             <p className="text-sm text-on-surface-variant">

@@ -5,6 +5,7 @@ interface User {
   nama: string;
   email: string;
   siklusTgl?: number;
+  avatarUrl?: string | null;
 }
 
 interface AuthState {

@@ -101,6 +101,10 @@ router.post('/register', authLimiter, async (req: Request, res: Response, next: 
   }
 });
 
+const googleLoginSchema = z.object({
+  credential: z.string().min(1, 'Credential Google wajib diisi'),
+});
+
 router.post('/login', authLimiter, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -116,6 +120,29 @@ router.post('/login', authLimiter, async (req: Request, res: Response, next: Nex
 
     res.json({
       message: 'Login berhasil',
+      user,
+      accessToken: tokens.accessToken,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/google', authLimiter, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  const parsed = googleLoginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    sendValidationError(res, parsed.error);
+    return;
+  }
+
+  try {
+    const { credential } = parsed.data;
+    const { user, tokens } = await AuthService.loginWithGoogle(credential);
+
+    res.cookie('refresh_token', tokens.refreshToken, refreshCookieOptions);
+
+    res.json({
+      message: 'Login Google berhasil',
       user,
       accessToken: tokens.accessToken,
     });

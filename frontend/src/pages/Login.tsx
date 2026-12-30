@@ -6,6 +6,7 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import api from '../lib/axios';
 import { useAuthStore } from '../store/useAuthStore';
+import GoogleLoginButton from '../components/auth/GoogleLoginButton';
 
 type LoginField = 'email' | 'password';
 
@@ -480,7 +481,11 @@ export default function Login() {
             </div>
           </form>
 
-          <div className="mt-7 pt-6 border-t border-gray-200/80 text-center">
+          <div className="mt-5">
+            <GoogleLoginButton mode="login" />
+          </div>
+
+          <div className="mt-6 pt-5 border-t border-gray-200/80 text-center">
             <p className="text-sm text-on-surface-variant">
               Belum punya akun?{' '}
               <Link
