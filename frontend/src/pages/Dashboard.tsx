@@ -206,7 +206,7 @@ export default function Dashboard() {
                 <div className="w-3 h-3 rounded-full" style={{ backgroundColor: entry.color }} />
                 <span className="text-body-sm text-on-surface-variant">{entry.name}</span>
               </div>
-              <span className="font-bold text-body-sm text-on-surface" style={{ color: entry.color }}>
+              <span className="font-bold text-body-sm tabular-nums text-on-surface" style={{ color: entry.color }}>
                 {formatRupiah(entry.value)}
               </span>
             </div>
@@ -276,13 +276,13 @@ export default function Dashboard() {
             </div>
             
             <div className="relative z-10 mt-8 mb-2">
-              <p className={`font-headline font-bold mb-4 tracking-tight drop-shadow-md transition-all duration-300 ${isBalanceHidden ? 'text-4xl md:text-5xl text-white/70' : 'text-4xl md:text-5xl text-white'}`}>
+              <p className={`font-headline font-bold tabular-nums mb-4 tracking-tight drop-shadow-md transition-all duration-300 ${isBalanceHidden ? 'text-4xl md:text-5xl text-white/70' : 'text-4xl md:text-5xl text-white'}`}>
                 {isBalanceHidden ? 'Rp •••••••••' : formatRupiah(data.saldo)}
               </p>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="flex items-center gap-2 bg-white/5 w-fit px-3 py-1.5 rounded-full border border-white/10 backdrop-blur-sm">
-                    <span className={`inline-flex items-center gap-1 font-bold text-xs ${data.persenSaldo >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                    <span className={`inline-flex items-center gap-1 font-bold text-xs tabular-nums ${data.persenSaldo >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                       <span className="material-symbols-outlined text-[14px]">
                         {data.persenSaldo >= 0 ? 'trending_up' : 'trending_down'}
                       </span>
@@ -294,7 +294,7 @@ export default function Dashboard() {
                   {data.sisaSiklusLalu !== undefined && data.sisaSiklusLalu !== 0 && (
                     <div className="flex items-center gap-1.5 bg-amber-400/10 text-amber-200 text-[11px] px-3 py-1.5 rounded-full border border-amber-400/20 backdrop-blur-sm font-medium">
                       <span className="material-symbols-outlined text-[14px] text-amber-300">account_balance_wallet</span>
-                      <span>Saldo awal (sisa lalu): <strong className="text-amber-100">{isBalanceHidden ? 'Rp •••••' : formatRupiah(sisaLalu)}</strong></span>
+                      <span>Saldo awal (sisa lalu): <strong className="text-amber-100 tabular-nums">{isBalanceHidden ? 'Rp •••••' : formatRupiah(sisaLalu)}</strong></span>
                     </div>
                   )}
                 </div>
@@ -319,9 +319,9 @@ export default function Dashboard() {
             </div>
             <div className="mt-4">
               <p className="font-body text-body-sm text-on-surface-variant mb-1">Pemasukan Baru</p>
-              <p className="font-headline text-lg md:text-headline-md text-on-surface truncate">{formatRupiah(data.pemasukan)}</p>
+              <p className="font-headline text-lg md:text-headline-md tabular-nums text-on-surface truncate">{formatRupiah(data.pemasukan)}</p>
               <p className="text-xs text-on-surface-variant pt-2.5 mt-2.5 border-t border-premium-border truncate">
-                Dana tersedia: <strong className="text-on-surface">{isBalanceHidden ? 'Rp •••••' : formatRupiah(danaTersedia)}</strong>
+                Dana tersedia: <strong className="text-on-surface tabular-nums">{isBalanceHidden ? 'Rp •••••' : formatRupiah(danaTersedia)}</strong>
               </p>
             </div>
           </div>
@@ -338,9 +338,9 @@ export default function Dashboard() {
             </div>
             <div className="mt-4">
               <p className="font-body text-body-sm text-on-surface-variant mb-1">Pengeluaran</p>
-              <p className="font-headline text-lg md:text-headline-md text-on-surface truncate">{formatRupiah(data.pengeluaran)}</p>
+              <p className="font-headline text-lg md:text-headline-md tabular-nums text-on-surface truncate">{formatRupiah(data.pengeluaran)}</p>
               <p className="text-xs text-on-surface-variant pt-2.5 mt-2.5 border-t border-premium-border truncate">
-                Sisa dari dana: <strong className="text-on-surface">{isBalanceHidden ? 'Rp •••••' : formatRupiah(data.saldo)}</strong>
+                Sisa dari dana: <strong className="text-on-surface tabular-nums">{isBalanceHidden ? 'Rp •••••' : formatRupiah(data.saldo)}</strong>
               </p>
             </div>
           </div>
@@ -416,7 +416,7 @@ export default function Dashboard() {
                       <div key={b.id}>
                         <div className="flex justify-between items-center mb-2">
                           <span className="font-body text-body-sm font-bold text-on-surface">{b.kategori}</span>
-                          <span className="font-body text-xs text-on-surface-variant">
+                          <span className="font-body text-xs tabular-nums text-on-surface-variant">
                             {formatRupiah(b.terpakai)} / {formatRupiah(b.nominal)}
                           </span>
                         </div>

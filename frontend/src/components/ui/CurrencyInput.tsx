@@ -86,7 +86,7 @@ export default function CurrencyInput({
       onChange={handleChange}
       onKeyDown={handleKeyDown}
       placeholder={placeholder}
-      className={className}
+      className={`tabular-nums ${className}`}
       {...props}
     />
   );
