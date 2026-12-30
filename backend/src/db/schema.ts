@@ -18,7 +18,9 @@ export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   nama: text('nama').notNull(),
   email: text('email').unique().notNull(),
-  passwordHash: text('password_hash').notNull(),
+  passwordHash: text('password_hash'),
+  googleId: text('google_id').unique(),
+  avatarUrl: text('avatar_url'),
   siklusTgl: integer('siklus_tgl').notNull().default(26), // 1-31
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 });

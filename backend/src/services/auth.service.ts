@@ -1,9 +1,12 @@
 import bcrypt from 'bcryptjs';
 import jwt, { type SignOptions } from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import { db } from '../db';
-import { users, NewUser } from '../db/schema';
-import { eq, sql } from 'drizzle-orm';
-import { ConflictError, NotFoundError, UnauthorizedError } from '../utils/errors';
+import { users } from '../db/schema';
+import { eq, or, sql } from 'drizzle-orm';
+import { ConflictError, NotFoundError, UnauthorizedError, AppError } from '../utils/errors';
+
+const googleClient = new OAuth2Client();
 
 export const generateTokens = (userId: string, email: string) => {
   const accessExpiresIn = (process.env.JWT_ACCESS_EXPIRES_IN || '15m') as SignOptions['expiresIn'];
@@ -22,7 +25,7 @@ export const generateTokens = (userId: string, email: string) => {
   return { accessToken, refreshToken };
 };
 
-export const registerUser = async (data: Omit<NewUser, 'id' | 'createdAt' | 'updatedAt'>) => {
+export const registerUser = async (data: { nama: string; email: string; passwordHash: string }) => {
   const { nama, email, passwordHash: password } = data;
   const cleanEmail = email.trim().toLowerCase();
 
@@ -62,6 +65,13 @@ export const loginUser = async (email: string, passwordString: string) => {
     });
   }
 
+  if (!user.passwordHash) {
+    throw new UnauthorizedError('Akun ini terdaftar dengan Google. Silakan masuk menggunakan tombol Google.', {
+      code: 'USE_GOOGLE_LOGIN',
+      fields: ['email'],
+    });
+  }
+
   const passwordMatch = await bcrypt.compare(passwordString, user.passwordHash);
   if (!passwordMatch) {
     throw new UnauthorizedError('Email atau password salah', {
@@ -73,14 +83,89 @@ export const loginUser = async (email: string, passwordString: string) => {
   const tokens = generateTokens(user.id, user.email);
 
   return {
-    user: { id: user.id, nama: user.nama, email: user.email, siklusTgl: user.siklusTgl },
+    user: { id: user.id, nama: user.nama, email: user.email, siklusTgl: user.siklusTgl, avatarUrl: user.avatarUrl },
+    tokens,
+  };
+};
+
+export const loginWithGoogle = async (credential: string) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) {
+    throw new AppError('Login Google belum dikonfigurasi di server.', 503);
+  }
+
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: clientId,
+    });
+    payload = ticket.getPayload();
+  } catch {
+    throw new UnauthorizedError('Token Google tidak valid atau sudah kedaluwarsa');
+  }
+
+  if (!payload?.sub || !payload.email || !payload.email_verified) {
+    throw new UnauthorizedError('Email Google belum terverifikasi');
+  }
+
+  const googleId = payload.sub;
+  const cleanEmail = payload.email.trim().toLowerCase();
+  const displayName = (payload.name || cleanEmail.split('@')[0] || 'Pengguna FiTrack').trim();
+  const avatarUrl = payload.picture || null;
+
+  let [user] = await db
+    .select()
+    .from(users)
+    .where(or(eq(users.googleId, googleId), sql`LOWER(${users.email}) = ${cleanEmail}`))
+    .limit(1);
+
+  if (!user) {
+    [user] = await db
+      .insert(users)
+      .values({
+        nama: displayName,
+        email: cleanEmail,
+        passwordHash: null,
+        googleId,
+        avatarUrl,
+      })
+      .returning();
+  } else if (!user.googleId || (avatarUrl && !user.avatarUrl)) {
+    [user] = await db
+      .update(users)
+      .set({
+        googleId: user.googleId || googleId,
+        avatarUrl: user.avatarUrl || avatarUrl,
+      })
+      .where(eq(users.id, user.id))
+      .returning();
+  }
+
+  const tokens = generateTokens(user.id, user.email);
+
+  return {
+    user: {
+      id: user.id,
+      nama: user.nama,
+      email: user.email,
+      siklusTgl: user.siklusTgl,
+      avatarUrl: user.avatarUrl,
+    },
     tokens,
   };
 };
 
 export const getMe = async (userId: string) => {
   const [user] = await db
-    .select({ id: users.id, nama: users.nama, email: users.email, siklusTgl: users.siklusTgl, createdAt: users.createdAt })
+    .select({
+      id: users.id,
+      nama: users.nama,
+      email: users.email,
+      siklusTgl: users.siklusTgl,
+      avatarUrl: users.avatarUrl,
+      createdAt: users.createdAt,
+    })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
@@ -139,6 +224,10 @@ export const updatePassword = async (userId: string, oldPasswordString: string, 
 
   if (!user) {
     throw new NotFoundError('Pengguna tidak ditemukan');
+  }
+
+  if (!user.passwordHash) {
+    throw new AppError('Akun ini masuk menggunakan Google dan belum memiliki password lokal.', 400);
   }
 
   const passwordMatch = await bcrypt.compare(oldPasswordString, user.passwordHash);
