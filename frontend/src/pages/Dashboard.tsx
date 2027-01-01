@@ -614,43 +614,6 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {chartData.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-5">
-              <div className="rounded-2xl bg-[#f6fbf8] border border-emerald-100 px-3.5 py-2.5 flex sm:flex-col justify-between items-center sm:items-start gap-2">
-                <span className="text-[11px] font-medium text-emerald-800/80">Rata-rata Pemasukan</span>
-                <span className="text-sm font-bold text-emerald-800 tabular-nums">
-                  {isBalanceHidden ? 'Rp •••••' : formatRupiah(avgPemasukan6m)}
-                </span>
-              </div>
-              <div className="rounded-2xl bg-[#fff6f7] border border-rose-100 px-3.5 py-2.5 flex sm:flex-col justify-between items-center sm:items-start gap-2">
-                <span className="text-[11px] font-medium text-rose-800/80">Rata-rata Pengeluaran</span>
-                <span className="text-sm font-bold text-rose-800 tabular-nums">
-                  {isBalanceHidden ? 'Rp •••••' : formatRupiah(avgPengeluaran6m)}
-                </span>
-              </div>
-              <div
-                className={`rounded-2xl border px-3.5 py-2.5 flex sm:flex-col justify-between items-center sm:items-start gap-2 ${
-                  net6m >= 0
-                    ? 'bg-[#F4F7F5] border-emerald-200/70'
-                    : 'bg-amber-50/70 border-amber-200/80'
-                }`}
-              >
-                <span className="text-[11px] font-medium text-on-surface-variant">
-                  Selisih Bersih ({chartData.length} bln)
-                </span>
-                <span
-                  className={`text-sm font-bold tabular-nums ${
-                    net6m >= 0 ? 'text-[#003527]' : 'text-amber-800'
-                  }`}
-                >
-                  {isBalanceHidden
-                    ? 'Rp •••••'
-                    : `${net6m >= 0 ? '+' : ''}${formatRupiah(net6m)}`}
-                </span>
-              </div>
-            </div>
-          )}
-
           <div className="h-[300px] sm:h-[360px] w-full">
             {chartData.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center">
