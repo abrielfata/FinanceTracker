@@ -195,13 +195,6 @@ export default function Dashboard() {
     Pengeluaran: d.pengeluaran,
   }));
 
-  const monthCount = chartData.length || 1;
-  const totalPemasukan6m = chartData.reduce((acc, d) => acc + d.Pemasukan, 0);
-  const totalPengeluaran6m = chartData.reduce((acc, d) => acc + d.Pengeluaran, 0);
-  const avgPemasukan6m = Math.round(totalPemasukan6m / monthCount);
-  const avgPengeluaran6m = Math.round(totalPengeluaran6m / monthCount);
-  const net6m = totalPemasukan6m - totalPengeluaran6m;
-
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       const fullLabel = payload[0]?.payload?.name || label;
@@ -613,43 +606,6 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-
-          {chartData.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-5">
-              <div className="rounded-2xl bg-[#f6fbf8] border border-emerald-100 px-3.5 py-2.5 flex sm:flex-col justify-between items-center sm:items-start gap-2">
-                <span className="text-[11px] font-medium text-emerald-800/80">Rata-rata Pemasukan</span>
-                <span className="text-sm font-bold text-emerald-800 tabular-nums">
-                  {isBalanceHidden ? 'Rp •••••' : formatRupiah(avgPemasukan6m)}
-                </span>
-              </div>
-              <div className="rounded-2xl bg-[#fff6f7] border border-rose-100 px-3.5 py-2.5 flex sm:flex-col justify-between items-center sm:items-start gap-2">
-                <span className="text-[11px] font-medium text-rose-800/80">Rata-rata Pengeluaran</span>
-                <span className="text-sm font-bold text-rose-800 tabular-nums">
-                  {isBalanceHidden ? 'Rp •••••' : formatRupiah(avgPengeluaran6m)}
-                </span>
-              </div>
-              <div
-                className={`rounded-2xl border px-3.5 py-2.5 flex sm:flex-col justify-between items-center sm:items-start gap-2 ${
-                  net6m >= 0
-                    ? 'bg-[#F4F7F5] border-emerald-200/70'
-                    : 'bg-amber-50/70 border-amber-200/80'
-                }`}
-              >
-                <span className="text-[11px] font-medium text-on-surface-variant">
-                  Selisih Bersih ({chartData.length} bln)
-                </span>
-                <span
-                  className={`text-sm font-bold tabular-nums ${
-                    net6m >= 0 ? 'text-[#003527]' : 'text-amber-800'
-                  }`}
-                >
-                  {isBalanceHidden
-                    ? 'Rp •••••'
-                    : `${net6m >= 0 ? '+' : ''}${formatRupiah(net6m)}`}
-                </span>
-              </div>
-            </div>
-          )}
 
           <div className="h-[300px] sm:h-[360px] w-full">
             {chartData.length === 0 ? (
