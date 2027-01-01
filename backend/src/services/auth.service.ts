@@ -43,7 +43,13 @@ export const registerUser = async (data: { nama: string; email: string; password
   const [newUser] = await db
     .insert(users)
     .values({ nama: nama.trim(), email: cleanEmail, passwordHash: hashedPassword })
-    .returning({ id: users.id, email: users.email, nama: users.nama, siklusTgl: users.siklusTgl });
+    .returning({
+      id: users.id,
+      email: users.email,
+      nama: users.nama,
+      siklusTgl: users.siklusTgl,
+      reportEmailEnabled: users.reportEmailEnabled,
+    });
 
   const tokens = generateTokens(newUser.id, newUser.email);
 
@@ -83,7 +89,14 @@ export const loginUser = async (email: string, passwordString: string) => {
   const tokens = generateTokens(user.id, user.email);
 
   return {
-    user: { id: user.id, nama: user.nama, email: user.email, siklusTgl: user.siklusTgl, avatarUrl: user.avatarUrl },
+    user: {
+      id: user.id,
+      nama: user.nama,
+      email: user.email,
+      siklusTgl: user.siklusTgl,
+      avatarUrl: user.avatarUrl,
+      reportEmailEnabled: user.reportEmailEnabled,
+    },
     tokens,
   };
 };
@@ -151,6 +164,7 @@ export const loginWithGoogle = async (credential: string) => {
       email: user.email,
       siklusTgl: user.siklusTgl,
       avatarUrl: user.avatarUrl,
+      reportEmailEnabled: user.reportEmailEnabled,
     },
     tokens,
   };
@@ -164,6 +178,7 @@ export const getMe = async (userId: string) => {
       email: users.email,
       siklusTgl: users.siklusTgl,
       avatarUrl: users.avatarUrl,
+      reportEmailEnabled: users.reportEmailEnabled,
       createdAt: users.createdAt,
     })
     .from(users)

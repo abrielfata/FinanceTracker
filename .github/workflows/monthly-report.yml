@@ -1,0 +1,33 @@
+name: Monthly Cycle Email Report
+
+on:
+  schedule:
+    # 01:00 UTC = 08:00 WIB every day
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+jobs:
+  send-reports:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger FiTrack Monthly Report Endpoint
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$BACKEND_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "BACKEND_URL or CRON_SECRET secret is not set. Skipping."
+            exit 1
+          fi
+          TARGET_URL="${BACKEND_URL%/}/api/cron/monthly-report"
+          HTTP_STATUS=$(curl -sS -o /tmp/response.json -w "%{http_code}" \
+            --max-time 90 \
+            -X POST "$TARGET_URL" \
+            -H "x-cron-secret: $CRON_SECRET" \
+            -H "content-type: application/json")
+          echo "HTTP Status: $HTTP_STATUS"
+          cat /tmp/response.json
+          echo ""
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            exit 1
+          fi

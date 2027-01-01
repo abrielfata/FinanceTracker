@@ -15,6 +15,7 @@ export default function Pengaturan() {
 
   const [nama, setNama] = useState(user?.nama || '');
   const [siklusTgl, setSiklusTgl] = useState(user?.siklusTgl?.toString() || '26');
+  const [reportEmailEnabled, setReportEmailEnabled] = useState(user?.reportEmailEnabled ?? true);
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [showOldPassword, setShowOldPassword] = useState(false);
@@ -22,6 +23,8 @@ export default function Pengaturan() {
   
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
+  const [isSendingReport, setIsSendingReport] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
@@ -41,14 +44,51 @@ export default function Pengaturan() {
     }
     setIsSavingProfile(true);
     try {
-      const res = await api.put('/users/profile', { nama: cleanNama, siklusTgl: parseInt(siklusTgl) });
+      const res = await api.put('/users/profile', {
+        nama: cleanNama,
+        siklusTgl: parseInt(siklusTgl),
+        reportEmailEnabled,
+      });
       updateUser(res.data.user);
       setNama(res.data.user.nama);
+      setReportEmailEnabled(res.data.user.reportEmailEnabled ?? true);
       toast.success('Profil berhasil diperbarui!');
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Gagal memperbarui profil');
     } finally {
       setIsSavingProfile(false);
+    }
+  };
+
+  const handleSendTestReport = async () => {
+    setIsSendingReport(true);
+    try {
+      const res = await api.post('/users/report/send-test');
+      toast.success(res.data.message || 'Rapor PDF berhasil dikirim ke email!');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Gagal mengirim rapor email');
+    } finally {
+      setIsSendingReport(false);
+    }
+  };
+
+  const handleDownloadPdfReport = async () => {
+    setIsDownloadingPdf(true);
+    try {
+      const res = await api.get('/users/report/preview-pdf', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Rapor-FiTrack-Siklus-Terakhir.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('PDF rapor berhasil diunduh!');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Gagal mengunduh PDF rapor');
+    } finally {
+      setIsDownloadingPdf(false);
     }
   };
 
@@ -139,12 +179,62 @@ export default function Pengaturan() {
                     </select>
                     <p className="mt-1.5 text-xs text-on-surface-variant">Tanggal Anda biasa gajian. Grafik dan ringkasan akan menyesuaikan siklus ini.</p>
                   </div>
+
+                  {/* Rapor PDF Otomatis ke Email */}
+                  <div className="p-4 rounded-2xl bg-surface-container-low/70 border border-outline-variant space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <label htmlFor="reportEmailEnabled" className="block font-body text-body-sm font-bold text-on-surface cursor-pointer select-none">
+                          Rapor PDF Bulanan ke Email
+                        </label>
+                        <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
+                          Otomatis kirim ringkasan siklus dalam bentuk PDF ke <strong>{user?.email}</strong> setiap pagi pergantian siklus (08:00 WIB).
+                        </p>
+                      </div>
+                      <input
+                        id="reportEmailEnabled"
+                        type="checkbox"
+                        checked={reportEmailEnabled}
+                        onChange={(e) => setReportEmailEnabled(e.target.checked)}
+                        className="shrink-0 mt-0.5"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={handleSendTestReport}
+                        disabled={isSendingReport}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-outline-variant text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">
+                          {isSendingReport ? 'progress_activity' : 'mail'}
+                        </span>
+                        {isSendingReport ? 'Mengirim...' : 'Kirim Rapor PDF Tes'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadPdfReport}
+                        disabled={isDownloadingPdf}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-outline-variant text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">
+                          {isDownloadingPdf ? 'progress_activity' : 'picture_as_pdf'}
+                        </span>
+                        {isDownloadingPdf ? 'Menyiapkan...' : 'Unduh PDF'}
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="pt-2">
                   <button
                     type="submit"
-                    disabled={isSavingProfile || (nama.trim() === (user?.nama || '').trim() && siklusTgl === user?.siklusTgl?.toString())}
+                    disabled={
+                      isSavingProfile ||
+                      (nama.trim() === (user?.nama || '').trim() &&
+                        siklusTgl === user?.siklusTgl?.toString() &&
+                        reportEmailEnabled === (user?.reportEmailEnabled ?? true))
+                    }
                     className="py-3 px-6 rounded-xl text-body-sm font-bold text-white bg-premium-charcoal hover:bg-[#1F2937]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 transition-colors disabled:opacity-50"
                   >
                     {isSavingProfile ? 'Menyimpan...' : 'Simpan Profil'}

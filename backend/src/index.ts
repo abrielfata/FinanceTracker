@@ -14,6 +14,7 @@ import dashboardRoutes from './routes/dashboard';
 import notificationRoutes from './routes/notifications';
 import userRoutes from './routes/user';
 import savingGoalsRoutes from './routes/savingGoals';
+import cronRoutes from './routes/cron';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -83,6 +84,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/saving-goals', savingGoalsRoutes);
+app.use('/api/cron', cronRoutes);
 
 // ─── Error Handler ────────────────────────────────────────────────────────────
 app.use(errorHandler);

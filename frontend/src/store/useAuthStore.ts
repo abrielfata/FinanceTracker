@@ -6,6 +6,7 @@ interface User {
   email: string;
   siklusTgl?: number;
   avatarUrl?: string | null;
+  reportEmailEnabled?: boolean;
 }
 
 interface AuthState {

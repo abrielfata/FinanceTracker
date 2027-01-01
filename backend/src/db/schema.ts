@@ -22,6 +22,8 @@ export const users = pgTable('users', {
   googleId: text('google_id').unique(),
   avatarUrl: text('avatar_url'),
   siklusTgl: integer('siklus_tgl').notNull().default(26), // 1-31
+  reportEmailEnabled: boolean('report_email_enabled').notNull().default(true),
+  lastReportPeriod: text('last_report_period'), // Format: 'YYYY-MM'
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 });
 
