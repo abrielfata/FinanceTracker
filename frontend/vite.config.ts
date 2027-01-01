@@ -48,8 +48,8 @@ export default defineConfig({
             if (id.includes('recharts')) {
               return 'vendor-charts';
             }
-            if (id.includes('exceljs') || id.includes('file-saver')) {
-              return 'vendor-excel';
+            if (id.includes('jspdf') || id.includes('html2canvas')) {
+              return 'vendor-pdf';
             }
             return 'vendor';
           }

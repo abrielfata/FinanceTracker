@@ -10,7 +10,7 @@ import TransaksiForm, { type TransaksiFormData } from '../components/transaksi/T
 
 import toast from 'react-hot-toast';
 import api from '../lib/axios';
-import { formatRupiah, KATEGORI_ICON, KATEGORI_COLOR, formatTanggal, exportToExcel, getSiklusDateRange } from '../utils/helpers';
+import { formatRupiah, KATEGORI_ICON, KATEGORI_COLOR, formatTanggal, getSiklusDateRange } from '../utils/helpers';
 import { useAuthStore } from '../store/useAuthStore';
 import { useAppRefresh } from '../hooks/useAppRefresh';
 
@@ -177,14 +177,21 @@ export default function Transaksi() {
     }
   };
 
-  const handleExportExcel = async () => {
+  const handleExportPdf = async () => {
     try {
       setIsExporting(true);
-      const res = await api.get('/dashboard/export');
-      await exportToExcel(res.data, `Fitrack_All_Data`);
-      toast.success('Seluruh data berhasil diunduh ke Excel');
+      const [res, { exportToPdf }] = await Promise.all([
+        api.get('/dashboard/export'),
+        import('../utils/exportPdf'),
+      ]);
+      const dateTag = new Date().toISOString().slice(0, 10);
+      exportToPdf(res.data, `Laporan_Keuangan_FiTrack_${dateTag}`, {
+        userName: user?.nama,
+        userEmail: user?.email,
+      });
+      toast.success('Laporan keuangan PDF berhasil diunduh');
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Gagal mengekspor data');
+      toast.error(error.response?.data?.message || 'Gagal mengekspor laporan PDF');
     } finally {
       setIsExporting(false);
     }
@@ -233,12 +240,13 @@ export default function Transaksi() {
 
             <div className="flex gap-2.5 w-full sm:w-auto">
               <button
-                onClick={handleExportExcel}
+                onClick={handleExportPdf}
                 disabled={isExporting}
+                title="Export Laporan Keuangan (PDF)"
                 className="shrink-0 flex items-center justify-center gap-2 px-4 py-3 bg-transparent border border-outline-variant rounded-xl text-body-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50"
               >
-                <span className="material-symbols-outlined text-[20px]">download</span>
-                <span className="hidden sm:inline">{isExporting ? 'Mengekspor...' : 'Export'}</span>
+                <span className="material-symbols-outlined text-[20px]">picture_as_pdf</span>
+                <span className="hidden sm:inline">{isExporting ? 'Menyiapkan...' : 'Export PDF'}</span>
               </button>
               <button
                 onClick={handleOpenAdd}
