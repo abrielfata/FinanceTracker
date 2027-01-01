@@ -197,20 +197,51 @@ export default function Dashboard() {
 
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
+      const fullLabel = payload[0]?.payload?.name || label;
+      const pemasukanVal = Number(payload.find((e: any) => e.dataKey === 'Pemasukan')?.value || 0);
+      const pengeluaranVal = Number(payload.find((e: any) => e.dataKey === 'Pengeluaran')?.value || 0);
+      const selisih = pemasukanVal - pengeluaranVal;
+
       return (
-        <div className="bg-surface-container-lowest p-4 border border-premium-border shadow-premium rounded-xl">
-          <p className="font-bold text-on-surface mb-2 border-b border-premium-border pb-2">{label}</p>
-          {payload.map((entry: any, index: number) => (
-            <div key={index} className="flex items-center justify-between gap-6 mb-1">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: entry.color }} />
-                <span className="text-body-sm text-on-surface-variant">{entry.name}</span>
-              </div>
-              <span className="font-bold text-body-sm tabular-nums text-on-surface" style={{ color: entry.color }}>
-                {formatRupiah(entry.value)}
-              </span>
-            </div>
-          ))}
+        <div className="bg-white/95 backdrop-blur-md p-3.5 border border-gray-200 shadow-lg rounded-2xl min-w-[205px]">
+          <p className="font-headline text-sm font-bold text-on-surface mb-2.5 pb-2 border-b border-gray-100">
+            {fullLabel}
+          </p>
+          <div className="space-y-1.5">
+            {payload.map((entry: any, index: number) => {
+              const isIncome = entry.dataKey === 'Pemasukan';
+              return (
+                <div key={index} className="flex items-center justify-between gap-5">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: isIncome ? '#059669' : '#E11D48' }}
+                    />
+                    <span className="text-xs text-on-surface-variant">{entry.name}</span>
+                  </div>
+                  <span
+                    className={`font-bold text-xs tabular-nums ${
+                      isIncome ? 'text-emerald-700' : 'text-rose-700'
+                    }`}
+                  >
+                    {isBalanceHidden ? 'Rp •••••' : formatRupiah(entry.value)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-between gap-4">
+            <span className="text-[11px] font-semibold text-on-surface-variant">Selisih</span>
+            <span
+              className={`font-bold text-xs tabular-nums ${
+                selisih >= 0 ? 'text-emerald-700' : 'text-rose-700'
+              }`}
+            >
+              {isBalanceHidden
+                ? 'Rp •••••'
+                : `${selisih >= 0 ? '+' : ''}${formatRupiah(selisih)}`}
+            </span>
+          </div>
         </div>
       );
     }
@@ -553,28 +584,30 @@ export default function Dashboard() {
         </div>
 
         {/* Tren Chart */}
-        <div className="bg-surface-container-lowest rounded-3xl p-4 sm:p-6 md:p-lg border border-premium-border shadow-premium mt-lg">
-          <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div className="bg-surface-container-lowest rounded-3xl p-4 sm:p-6 md:p-lg border border-gray-200 shadow-premium mt-lg">
+          <div className="mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
               <h3 className="font-headline text-headline-sm text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary text-[22px]">bar_chart</span>
                 Tren 6 Bulan Terakhir
               </h3>
-              <p className="text-xs sm:text-body-sm text-on-surface-variant mt-0.5">Perbandingan Pemasukan dan Pengeluaran bulanan.</p>
+              <p className="text-xs sm:text-body-sm text-on-surface-variant mt-0.5">
+                Perbandingan Pemasukan dan Pengeluaran bulanan.
+              </p>
             </div>
-            <div className="flex items-center gap-3 bg-surface-container-low/50 px-3 py-1.5 rounded-full border border-premium-border/40 shrink-0 self-start sm:self-auto">
+            <div className="flex items-center gap-3 bg-[#F4F7F5] px-3 py-1.5 rounded-full border border-gray-200/80 shrink-0 self-start sm:self-auto">
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
                 <span className="text-[11px] sm:text-xs font-semibold text-on-surface-variant">Pemasukan</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-600"></span>
                 <span className="text-[11px] sm:text-xs font-semibold text-on-surface-variant">Pengeluaran</span>
               </div>
             </div>
           </div>
 
-          <div className="h-[320px] sm:h-[380px] w-full">
+          <div className="h-[300px] sm:h-[360px] w-full">
             {chartData.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center">
                 <span className="material-symbols-outlined text-4xl text-on-surface-variant mb-2">trending_down</span>
@@ -584,21 +617,37 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={chartData}
-                  margin={{ top: 15, right: 10, left: -10, bottom: 5 }}
-                  barGap={4}
+                  margin={{ top: 12, right: 8, left: -8, bottom: 4 }}
+                  barGap={6}
+                  barCategoryGap="26%"
                 >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
-                  <XAxis 
-                    dataKey="shortName" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    interval={0}
-                    tick={{ fill: '#59625d', fontSize: 11, fontWeight: 600 }}
-                    dy={8}
+                  <defs>
+                    <linearGradient id="fitrackIncomeGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#059669" stopOpacity={0.95} />
+                      <stop offset="100%" stopColor="#10B981" stopOpacity={0.68} />
+                    </linearGradient>
+                    <linearGradient id="fitrackExpenseGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#E11D48" stopOpacity={0.92} />
+                      <stop offset="100%" stopColor="#FB7185" stopOpacity={0.68} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="4 4"
+                    vertical={false}
+                    stroke="#E5E7EB"
+                    strokeOpacity={0.75}
                   />
-                  <YAxis 
-                    yAxisId="left" 
-                    orientation="left" 
+                  <XAxis
+                    dataKey="shortName"
+                    axisLine={false}
+                    tickLine={false}
+                    interval={0}
+                    tick={{ fill: '#404944', fontSize: 11, fontWeight: 600 }}
+                    dy={10}
+                  />
+                  <YAxis
+                    yAxisId="left"
+                    orientation="left"
                     stroke="none"
                     tick={{ fill: '#59625d', fontSize: 10 }}
                     tickFormatter={(val) => {
@@ -609,22 +658,25 @@ export default function Dashboard() {
                       }
                       return `${Math.round(val / 1000)}rb`;
                     }}
-                    width={48}
+                    width={46}
                   />
-                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.02)' }} />
-                  <Bar 
-                    yAxisId="left" 
-                    dataKey="Pemasukan" 
-                    fill="#10B981" 
-                    radius={[6, 6, 0, 0]} 
-                    maxBarSize={32} 
+                  <Tooltip
+                    content={<CustomTooltip />}
+                    cursor={{ fill: 'rgba(0, 53, 39, 0.04)', radius: 10 }}
                   />
-                  <Bar 
-                    yAxisId="left" 
-                    dataKey="Pengeluaran" 
-                    fill="#F43F5E" 
-                    radius={[6, 6, 0, 0]} 
-                    maxBarSize={32} 
+                  <Bar
+                    yAxisId="left"
+                    dataKey="Pemasukan"
+                    fill="url(#fitrackIncomeGrad)"
+                    radius={[8, 8, 2, 2]}
+                    maxBarSize={28}
+                  />
+                  <Bar
+                    yAxisId="left"
+                    dataKey="Pengeluaran"
+                    fill="url(#fitrackExpenseGrad)"
+                    radius={[8, 8, 2, 2]}
+                    maxBarSize={28}
                   />
                 </BarChart>
               </ResponsiveContainer>
