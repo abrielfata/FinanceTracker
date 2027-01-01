@@ -195,13 +195,6 @@ export default function Dashboard() {
     Pengeluaran: d.pengeluaran,
   }));
 
-  const monthCount = chartData.length || 1;
-  const totalPemasukan6m = chartData.reduce((acc, d) => acc + d.Pemasukan, 0);
-  const totalPengeluaran6m = chartData.reduce((acc, d) => acc + d.Pengeluaran, 0);
-  const avgPemasukan6m = Math.round(totalPemasukan6m / monthCount);
-  const avgPengeluaran6m = Math.round(totalPengeluaran6m / monthCount);
-  const net6m = totalPemasukan6m - totalPengeluaran6m;
-
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       const fullLabel = payload[0]?.payload?.name || label;
